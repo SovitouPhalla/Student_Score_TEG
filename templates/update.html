@@ -110,13 +110,16 @@
     Leave a student's row blank to skip it for now — it can be graded later.
     If you enter any score for a student, all of that student's columns are required.
     Scores must be between <strong>0</strong> and <strong>100</strong> (step 0.1).
+    You can paste a rectangular range directly from Excel or Google Sheets starting
+    in any score cell. Use arrow keys or Enter to move between cells.
   </p>
+  <p id="score-paste-status" class="score-paste-status" role="status" aria-live="polite"></p>
 
   <form method="POST" action="{{ url_for('update_save_class') }}" id="class-score-form" novalidate>
     <input type="hidden" name="class_label" value="{{ class_label }}" />
     <input type="hidden" name="term"        value="{{ term }}" />
 
-    <div class="admin-table-wrap">
+    <div class="admin-table-wrap score-grid-wrap">
       <table class="admin-table apv-student-table">
         <thead>
           <tr>
@@ -149,6 +152,7 @@
                 value="{{ row.scores[col] }}"
                 placeholder="—"
                 data-row="{{ ridx }}"
+                data-column-index="{{ loop.index0 }}"
                 data-col="{{ col }}"
                 oninput="recalcRow({{ ridx }})"
               />
@@ -187,7 +191,175 @@
         .map(function(c) { return '(' + c + '\u00d7' + Math.round(SCORE_WEIGHTS[c] * 100) + '%)'; })
         .join(' + ');
     }
+
+    const scoreInputs = Array.from(document.querySelectorAll('.score-input'));
+    scoreInputs.forEach(function(input) {
+      input.addEventListener('paste', pasteScoreRange);
+      input.addEventListener('keydown', navigateScoreCell);
+    });
+
+    const form = document.getElementById('class-score-form');
+    if (form) {
+      form.addEventListener('submit', validateScoreTable);
+    }
   });
+
+  function pasteScoreRange(event) {
+    const text = (event.clipboardData || window.clipboardData).getData('text').replace(/\r/g, '');
+    const rawRows = text.split('\n');
+    if (rawRows.length && rawRows[rawRows.length - 1].trim() === '') rawRows.pop();
+    if (!rawRows.length || (!text.includes('\t') && rawRows.length === 1)) return;
+
+    event.preventDefault();
+    const startInput = event.currentTarget;
+    const startRow = Number(startInput.dataset.row);
+    const startColumn = Number(startInput.dataset.columnIndex);
+    let rows = rawRows.map(parsePastedRow).filter(function(row) { return row.length; });
+    if (rows.length > 1 && isPastedHeaderRow(rows[0])) rows = rows.slice(1);
+    const columnOffset = detectPastedColumnOffset(rows, startColumn);
+    const rejected = [];
+    let changed = 0;
+
+    rows.forEach(function(row, rowOffset) {
+      row.slice(columnOffset).forEach(function(value, columnOffsetInRow) {
+        const columnIndex = startColumn + columnOffsetInRow;
+        if (columnIndex >= SCORE_COLS.length) return;
+        const input = document.querySelector(
+          '.score-input[data-row="' + (startRow + rowOffset) +
+          '"][data-column-index="' + columnIndex + '"]'
+        );
+        if (!input) return;
+        const normalized = normalizePastedScore(value);
+        if (!normalized.valid) {
+          rejected.push('row ' + (rowOffset + 1) + ', column ' + (columnIndex + 1));
+          return;
+        }
+        input.value = normalized.value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        changed += 1;
+      });
+    });
+
+    const status = document.getElementById('score-paste-status');
+    if (status) {
+      if (rejected.length) {
+        status.textContent =
+          'Pasted ' + changed + ' cell(s). Skipped ' + rejected.length +
+          ' invalid cell(s): ' + rejected.slice(0, 3).join('; ') +
+          (rejected.length > 3 ? '…' : '') + '.';
+        status.className = 'score-paste-status score-paste-warning';
+      } else {
+        status.textContent = 'Pasted ' + changed + ' score cell(s).';
+        status.className = 'score-paste-status score-paste-success';
+      }
+    }
+  }
+
+  function parsePastedRow(line) {
+    if (line.includes('\t')) return line.split('\t');
+    return line.split(',').map(function(cell) { return cell.trim(); });
+  }
+
+  function isPastedHeaderRow(row) {
+    return row.filter(function(cell) {
+      return SCORE_COLS.includes(String(cell).trim());
+    }).length >= 2;
+  }
+
+  function detectPastedColumnOffset(rows, startColumn) {
+    const scoreCount = SCORE_COLS.length - startColumn;
+    if (!rows.length || rows[0].length <= scoreCount || startColumn !== 0) return 0;
+
+    for (const row of rows) {
+      for (let offset = 1; offset <= row.length - scoreCount; offset += 1) {
+        const candidate = row.slice(offset, offset + scoreCount);
+        if (candidate.every(isPastedScoreValue)) return offset;
+      }
+    }
+    return 0;
+  }
+
+  function isPastedScoreValue(value) {
+    const normalized = normalizePastedScore(value);
+    return normalized.valid;
+  }
+
+  function normalizePastedScore(value) {
+    const trimmed = String(value == null ? '' : value).trim();
+    if (trimmed === '' || trimmed === '—' || trimmed === '-') {
+      return { valid: true, value: '' };
+    }
+    const numeric = trimmed.replace(/%$/, '');
+    const score = Number(numeric);
+    if (numeric === '' || !Number.isFinite(score) || score < 0 || score > 100) {
+      return { valid: false, value: '' };
+    }
+    return { valid: true, value: numeric };
+  }
+
+  function navigateScoreCell(event) {
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+        event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return;
+
+    const row = Number(event.currentTarget.dataset.row);
+    const column = Number(event.currentTarget.dataset.columnIndex);
+    let targetRow = row;
+    let targetColumn = column;
+
+    if (event.key === 'Enter' || event.key === 'ArrowDown') targetRow += event.shiftKey ? -1 : 1;
+    if (event.key === 'ArrowUp') targetRow -= 1;
+    if (event.key === 'ArrowLeft') targetColumn -= 1;
+    if (event.key === 'ArrowRight') targetColumn += 1;
+
+    const target = document.querySelector(
+      '.score-input[data-row="' + targetRow +
+      '"][data-column-index="' + targetColumn + '"]'
+    );
+    if (!target) return;
+    event.preventDefault();
+    target.focus();
+    target.select();
+  }
+
+  function validateScoreTable(event) {
+    const inputs = Array.from(document.querySelectorAll('.score-input'));
+    const invalidRowIndexes = new Set();
+    const rows = new Map();
+
+    inputs.forEach(function(input) {
+      const row = input.dataset.row;
+      if (!rows.has(row)) rows.set(row, []);
+      rows.get(row).push(input);
+    });
+
+    rows.forEach(function(rowInputs, rowIndex) {
+      const filled = rowInputs.filter(function(input) { return input.value.trim() !== ''; });
+      if (!filled.length) return;
+      if (filled.length !== rowInputs.length) invalidRowIndexes.add(rowIndex);
+      rowInputs.forEach(function(input) {
+        if (!normalizePastedScore(input.value).valid) invalidRowIndexes.add(rowIndex);
+      });
+    });
+
+    if (!invalidRowIndexes.size) return;
+    event.preventDefault();
+    const firstInvalid = Array.from(invalidRowIndexes)[0];
+    const firstInput = document.querySelector(
+      '.score-input[data-row="' + firstInvalid + '"]'
+    );
+    const status = document.getElementById('score-paste-status');
+    if (status) {
+      status.textContent =
+        'Complete every score in a started row and use values from 0 to 100 before saving.';
+      status.className = 'score-paste-status score-paste-error';
+    }
+    if (firstInput) {
+      firstInput.focus();
+      recalcRow(Number(firstInvalid));
+    }
+  }
 
   function recalcRow(rowIdx) {
     let weighted   = 0;
@@ -200,15 +372,18 @@
       const raw = input.value.trim();
       if (raw === '') {
         input.style.borderColor = '';
+        input.classList.remove('score-input-valid', 'score-input-invalid');
         return;
       }
       anyFilled = true;
       const val = parseFloat(raw);
       if (isNaN(val) || val < 0 || val > 100) {
         anyInvalid = true;
-        input.style.borderColor = '#dc2626';
+        input.classList.add('score-input-invalid');
+        input.classList.remove('score-input-valid');
       } else {
-        input.style.borderColor = '#16a34a';
+        input.classList.add('score-input-valid');
+        input.classList.remove('score-input-invalid');
         weighted += val * SCORE_WEIGHTS[col];
       }
     });
