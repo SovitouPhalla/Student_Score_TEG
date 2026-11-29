@@ -2337,6 +2337,7 @@ def cn_report():
         ytd_passed    = ytd_passed,
         threshold     = CN_PASS_THRESHOLD,
         valid_terms   = CN_VALID_TERMS,
+        default_term  = get_latest_released_term(all_terms, CN_VALID_TERMS),
         report_generated = report_generated_date(CN_EXCEL_PATH),
         student_photo_url = get_student_photo_url(student_info.get("No", "")),
     )

@@ -1,5 +1,5 @@
 ﻿{% extends "layout.html" %}
-{% block title %}Report Card â€“ {{ student.Name }} (Chinese Dept){% endblock %}
+{% block title %}Report Card – {{ student.Name }} (Chinese Dept){% endblock %}
 
 {% block content %}
 
@@ -21,11 +21,11 @@
 {% endmacro %}
 
 {% macro gp_range(score) %}
-  {%- if score >= 90 %}3.60 â€“ 4.00
-  {%- elif score >= 80 %}3.00 â€“ 3.59
-  {%- elif score >= 70 %}2.00 â€“ 2.99
-  {%- elif score >= 60 %}1.00 â€“ 1.99
-  {%- else %}0.00 â€“ 0.99{% endif -%}
+  {%- if score >= 90 %}3.60 – 4.00
+  {%- elif score >= 80 %}3.00 – 3.59
+  {%- elif score >= 70 %}2.00 – 2.99
+  {%- elif score >= 60 %}1.00 – 1.99
+  {%- else %}0.00 – 0.99{% endif -%}
 {% endmacro %}
 
 {% set col_friendly = {
@@ -52,8 +52,8 @@
          class="report-header-logo" />
     <div class="report-school-info">
       <h1 class="report-school-name">Tribal Education Group</h1>
-      <p class="report-school-sub">{{ _('Chinese Department â€” Official Term Report Card') }}</p>
-      <p class="report-school-sub">{{ _('CN Program â€¢ Academic Year 2024 â€“ 2025') }}</p>
+      <p class="report-school-sub">{{ _('Chinese Department – Official Term Report Card') }}</p>
+      <p class="report-school-sub">{{ _('CN Program • Academic Year 2024 – 2025') }}</p>
     </div>
   </div>
 
@@ -68,11 +68,11 @@
       </div>
       <div class="report-meta-item">
         <span class="meta-label">{{ _('No. in List') }}</span>
-        <span class="meta-value">{{ student.No if student.No else 'â€”' }}</span>
+        <span class="meta-value">{{ student.No if student.No else '—' }}</span>
       </div>
       <div class="report-meta-item">
         <span class="meta-label">{{ _('Class') }}</span>
-        <span class="meta-value">{{ student.Class if student.Class else 'â€”' }}</span>
+        <span class="meta-value">{{ student.Class if student.Class else '—' }}</span>
       </div>
       <div class="report-meta-item">
         <span class="meta-label">{{ _('Department') }}</span>
@@ -111,11 +111,11 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td>90 â€“ 100</td><td><span class="grade-badge grade-A">A</span></td><td>{{ _('Excellent') }}</td><td>3.60 â€“ 4.00</td></tr>
-        <tr><td>80 â€“ 89</td><td><span class="grade-badge grade-B">B</span></td><td>{{ _('Very Good') }}</td><td>3.00 â€“ 3.59</td></tr>
-        <tr><td>70 â€“ 79</td><td><span class="grade-badge grade-C">C</span></td><td>{{ _('Good') }}</td><td>2.00 â€“ 2.99</td></tr>
-        <tr><td>60 â€“ 69</td><td><span class="grade-badge grade-D">D</span></td><td>{{ _('Average') }}</td><td>1.00 â€“ 1.99</td></tr>
-        <tr><td>Below 60</td><td><span class="grade-badge grade-F">E/F</span></td><td>{{ _('Failure') }}</td><td>0.00 â€“ 0.99</td></tr>
+        <tr><td>90 – 100</td><td><span class="grade-badge grade-A">A</span></td><td>{{ _('Excellent') }}</td><td>3.60 – 4.00</td></tr>
+        <tr><td>80 – 89</td><td><span class="grade-badge grade-B">B</span></td><td>{{ _('Very Good') }}</td><td>3.00 – 3.59</td></tr>
+        <tr><td>70 – 79</td><td><span class="grade-badge grade-C">C</span></td><td>{{ _('Good') }}</td><td>2.00 – 2.99</td></tr>
+        <tr><td>60 – 69</td><td><span class="grade-badge grade-D">D</span></td><td>{{ _('Average') }}</td><td>1.00 – 1.99</td></tr>
+        <tr><td>Below 60</td><td><span class="grade-badge grade-F">E/F</span></td><td>{{ _('Failure') }}</td><td>0.00 – 0.99</td></tr>
       </tbody>
     </table>
     <p class="cn-scale-note">
@@ -133,7 +133,7 @@
             onchange="cnSwitchView(this.value)">
       <option value="master">{{ _('Master Overview (All Terms)') }}</option>
       {% for t in valid_terms %}
-      <option value="{{ t }}">
+      <option value="{{ t }}" {% if t == default_term %}selected{% endif %}>
         {{ _('Term %(n)s', n=t) }}{% if all_terms[t] %} — {{ _('Released') }} ✔{% else %} — {{ _('Pending') }}{% endif %}
       </option>
       {% endfor %}
@@ -143,7 +143,7 @@
   <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
        MASTER OVERVIEW
        â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
-  <div id="cn-view-master">
+  <div id="cn-view-master" style="display:none;">
     <h2 class="section-title">{{ _('All-Term Score Breakdown') }}</h2>
 
     <div class="term-table-wrap">
@@ -156,9 +156,9 @@
             <th class="term-col {{ 'term-col-released' if all_terms[t] else 'term-col-pending' }}">
               {{ _('Term %(n)s', n=t) }}
               {% if all_terms[t] %}
-                <span class="term-th-badge released">âœ”</span>
+                <span class="term-th-badge released">✔</span>
               {% else %}
-                <span class="term-th-badge pending">â€“</span>
+                <span class="term-th-badge pending">–</span>
               {% endif %}
             </th>
             {% endfor %}
@@ -215,7 +215,7 @@
           {# â”€â”€ Letter Grade row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
           <tr>
             <td class="cat-name"><strong>Letter Grade</strong></td>
-            <td class="cat-weight">â€”</td>
+            <td class="cat-weight">—</td>
             {% for t in valid_terms %}
               {% if all_terms[t] %}
                 {% set status_val = all_terms[t].get('Status', '') | string | upper | trim %}
@@ -238,7 +238,7 @@
           {# â”€â”€ Grade Point row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
           <tr>
             <td class="cat-name"><strong>Grade Point</strong></td>
-            <td class="cat-weight">â€”</td>
+            <td class="cat-weight">—</td>
             {% for t in valid_terms %}
               {% if all_terms[t] %}
                 {% set status_val = all_terms[t].get('Status', '') | string | upper | trim %}
@@ -257,7 +257,7 @@
           {# â”€â”€ Status row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
           <tr class="status-row">
             <td class="cat-name"><strong>{{ _('Status') }}</strong></td>
-            <td class="cat-weight">â€”</td>
+            <td class="cat-weight">—</td>
             {% for t in valid_terms %}
               {% if all_terms[t] %}
                 {% set status_val = all_terms[t].get('Status', '') | string | upper | trim %}
@@ -268,9 +268,9 @@
                 {% else %}
                   {% set tg = all_terms[t].TotalGrade | float %}
                   {% if tg >= threshold %}
-                    <td class="status-cell status-pass-cell">âœ” {{ _('PASSED') }}</td>
+                    <td class="status-cell status-pass-cell">✔ {{ _('PASSED') }}</td>
                   {% else %}
-                    <td class="status-cell status-fail-cell">âœ˜ {{ _('FAILED') }}</td>
+                    <td class="status-cell status-fail-cell">✘ {{ _('FAILED') }}</td>
                   {% endif %}
                 {% endif %}
               {% else %}
@@ -283,7 +283,7 @@
           {% if ytd_avg is not none %}
           <tr class="yearly-avg-row">
             <td class="cat-name yearly-avg-label"><strong>Yearly Average</strong></td>
-            <td class="cat-weight">â€”</td>
+            <td class="cat-weight">—</td>
             <td colspan="{{ valid_terms | list | length }}" class="yearly-avg-cell">
               <span class="yearly-avg-score">{{ "%.2f"|format(ytd_avg) }}</span>
               <span class="yearly-avg-denom">/ 100</span>
@@ -316,7 +316,7 @@
       </div>
       <div class="status-banner status-{{ 'pass' if ytd_passed else 'fail' }}"
            style="margin-top:.75rem;">
-        {% if ytd_passed %}âœ” {{ _('OVERALL PASSING') }}{% else %}âœ˜ {{ _('OVERALL FAILING') }}{% endif %}
+        {% if ytd_passed %}✔ {{ _('OVERALL PASSING') }}{% else %}✘ {{ _('OVERALL FAILING') }}{% endif %}
         <span class="status-sub">({{ _('Passing threshold: %(pct)s%%', pct=threshold|int) }})</span>
       </div>
       <p class="ytd-note">
@@ -336,12 +336,13 @@
        SINGLE-TERM DETAIL VIEWS
        â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   {% for t in valid_terms %}
-  <div id="cn-view-term-{{ t }}" class="term-single-view" style="display:none;">
+  <div id="cn-view-term-{{ t }}" class="term-single-view"
+       style="display:{{ 'block' if t == default_term else 'none' }};">
 
     <div class="term-card-header">
       <div>
         <h2 class="term-card-title">{{ _('Term %(n)s Report – Chinese Department', n=t) }}</h2>
-        <p class="term-card-sub">{{ student.Name }} &bull; {{ student.Class or 'â€”' }}</p>
+        <p class="term-card-sub">{{ student.Name }} &bull; {{ student.Class or '—' }}</p>
       </div>
       {% if all_terms[t] %}
         {% set status_val = all_terms[t].get('Status', '') | string | upper | trim %}
@@ -354,13 +355,13 @@
         {% else %}
           {% set tg = all_terms[t].TotalGrade | float %}
           {% if tg >= threshold %}
-            <span class="term-status-badge badge-status-pass">âœ” Passed</span>
+            <span class="term-status-badge badge-status-pass">✔ Passed</span>
           {% else %}
-            <span class="term-status-badge badge-status-fail">âœ˜ Failed</span>
+            <span class="term-status-badge badge-status-fail">✘ Failed</span>
           {% endif %}
         {% endif %}
       {% else %}
-        <span class="term-status-badge badge-status-incomplete">â€” Pending</span>
+        <span class="term-status-badge badge-status-incomplete">— Pending</span>
       {% endif %}
     </div><!-- /.term-card-header -->
 
@@ -458,7 +459,7 @@
             {% elif status_val == 'AU' %}
               <td class="status-cell td-ctr" colspan="2"
                   style="background:#f0f9ff;color:#0369a1;">
-                Audit (AU) â€” No grade assigned
+                Audit (AU) — No grade assigned
               </td>
             {% else %}
               {% set tg = all_terms[t].TotalGrade | float %}
