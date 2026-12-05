@@ -146,8 +146,8 @@
       <thead>
         <tr>
           <th>{{ _('Category') }}</th>
-          <th class="td-ctr">{{ _('Scores') }}</th>
           <th class="td-ctr">{{ _('Contribution') }}</th>
+          <th class="td-ctr">{{ _('Weight') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -157,13 +157,15 @@
             <tr>
               <td class="cat-name">{{ col_friendly[col] }}</td>
               <td class="td-ctr cat-weight">{{ "%.2f"|format(s) }}</td>
-              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
+              <td class="td-ctr cat-weight">
+                {{ "%.2f"|format(s * score_weights[col]) }} / {{ weight_pct[col] }}
+              </td>
             </tr>
           {% else %}
             <tr>
               <td class="cat-name">{{ col_friendly[col] }}</td>
               <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
-              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
+              <td class="td-ctr cat-weight">— / {{ weight_pct[col] }}</td>
             </tr>
           {% endif %}
         {% endfor %}
@@ -173,12 +175,18 @@
           <td><strong>{{ _('Final Report Score') }}</strong></td>
           {% if all_terms[t] %}
             <td class="td-ctr score-final">
-              {{ "%.2f"|format(all_terms[t].FinalReport | float) }} / 100
+              {{ "%.2f"|format(all_terms[t].FinalReport | float) }}
             </td>
           {% else %}
             <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
           {% endif %}
-          <td></td>
+          <td class="td-ctr score-final">
+            {% if all_terms[t] %}
+              {{ "%.2f"|format(all_terms[t].FinalReport | float) }} / 100%
+            {% else %}
+              — / 100%
+            {% endif %}
+          </td>
         </tr>
         <tr class="status-row">
           <td><strong>{{ _('Grade') }}</strong></td>

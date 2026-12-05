@@ -110,8 +110,9 @@
     Leave a student's row blank to skip it for now — it can be graded later.
     If you enter any score for a student, all of that student's columns are required.
     Scores must be between <strong>0</strong> and <strong>100</strong> (step 0.1).
-    You can paste a rectangular range directly from Excel or Google Sheets starting
-    in any score cell. Use arrow keys or Enter to move between cells.
+    Click and drag to select a range, click a student to select the full row, or
+    click a score heading to select a column. Copy, cut, paste, and delete work
+    across the selected range just like a spreadsheet.
   </p>
   <p id="score-paste-status" class="score-paste-status" role="status" aria-live="polite"></p>
 
@@ -123,9 +124,9 @@
       <table class="admin-table apv-student-table">
         <thead>
           <tr>
-            <th class="apv-name-col">Student</th>
+            <th class="apv-name-col" data-select-all>Student</th>
             {% for col in score_cols %}
-            <th class="apv-score-col">
+            <th class="apv-score-col" data-column-index="{{ loop.index0 }}">
               {{ col }}<br><span class="apv-wt">{{ (score_weights[col] * 100) | int }}%</span>
             </th>
             {% endfor %}
@@ -136,7 +137,7 @@
           {% for row in class_rows %}
           {% set ridx = loop.index %}
           <tr>
-            <td class="apv-name-col">
+            <td class="apv-name-col" data-row="{{ ridx }}">
               <div class="apv-student-name">{{ row.name }}</div>
               <div class="apv-student-id">{{ row.student_id or '—' }}</div>
               {% if row.is_new %}<span class="new-term-badge">New</span>{% endif %}
@@ -183,6 +184,9 @@
   const SCORE_COLS     = {{ score_cols | tojson }};
   const SCORE_WEIGHTS  = {{ score_weights | tojson }};
   const PASS_THRESHOLD = 60;
+  let selectionAnchor = null;
+  let selectionEnd = null;
+  let isSelectingRange = false;
 
   document.addEventListener('DOMContentLoaded', function() {
     const legend = document.getElementById('calc-legend-formula');
@@ -196,7 +200,26 @@
     scoreInputs.forEach(function(input) {
       input.addEventListener('paste', pasteScoreRange);
       input.addEventListener('keydown', navigateScoreCell);
+      input.addEventListener('copy', copySelectedRange);
+      input.addEventListener('cut', cutSelectedRange);
+      input.addEventListener('mousedown', startScoreSelection);
+      input.addEventListener('mouseenter', extendScoreSelection);
     });
+
+    document.querySelectorAll('[data-select-all]').forEach(function(header) {
+      header.addEventListener('click', selectAllScores);
+    });
+    document.querySelectorAll('th.apv-score-col[data-column-index]').forEach(function(header) {
+      header.addEventListener('click', function() {
+        selectScoreColumn(Number(header.dataset.columnIndex));
+      });
+    });
+    document.querySelectorAll('td.apv-name-col[data-row]').forEach(function(cell) {
+      cell.addEventListener('click', function() {
+        selectScoreRow(Number(cell.dataset.row));
+      });
+    });
+    document.addEventListener('mouseup', function() { isSelectingRange = false; });
 
     const form = document.getElementById('class-score-form');
     if (form) {
@@ -208,13 +231,31 @@
     const text = (event.clipboardData || window.clipboardData).getData('text').replace(/\r/g, '');
     const rawRows = text.split('\n');
     if (rawRows.length && rawRows[rawRows.length - 1].trim() === '') rawRows.pop();
-    if (!rawRows.length || (!text.includes('\t') && rawRows.length === 1)) return;
+    if (!rawRows.length ||
+        (!text.includes('\t') && rawRows.length === 1 && selectedScoreInputs().length <= 1)) return;
 
     event.preventDefault();
-    const startInput = event.currentTarget;
-    const startRow = Number(startInput.dataset.row);
-    const startColumn = Number(startInput.dataset.columnIndex);
+    const target = selectedScoreInputs()[0] || event.currentTarget;
+    const startRow = Number(target.dataset.row);
+    const startColumn = Number(target.dataset.columnIndex);
     let rows = rawRows.map(parsePastedRow).filter(function(row) { return row.length; });
+    if (rows.length === 1 && rows[0].length === 1 && selectedScoreInputs().length > 1) {
+      const normalized = normalizePastedScore(rows[0][0]);
+      if (!normalized.valid) {
+        setScoreStatus('Cannot paste this value. Scores must be numbers from 0 to 100.',
+                       'score-paste-error');
+        return;
+      }
+      const selected = selectedScoreInputs();
+      const touchedRows = new Set();
+      selected.forEach(function(input) {
+        input.value = normalized.value;
+        touchedRows.add(Number(input.dataset.row));
+      });
+      touchedRows.forEach(recalcRow);
+      setScoreStatus('Filled ' + selected.length + ' selected cell(s).', 'score-paste-success');
+      return;
+    }
     if (rows.length > 1 && isPastedHeaderRow(rows[0])) rows = rows.slice(1);
     const columnOffset = detectPastedColumnOffset(rows, startColumn);
     const rejected = [];
@@ -240,19 +281,190 @@
       });
     });
 
-    const status = document.getElementById('score-paste-status');
-    if (status) {
-      if (rejected.length) {
-        status.textContent =
-          'Pasted ' + changed + ' cell(s). Skipped ' + rejected.length +
-          ' invalid cell(s): ' + rejected.slice(0, 3).join('; ') +
-          (rejected.length > 3 ? '…' : '') + '.';
-        status.className = 'score-paste-status score-paste-warning';
-      } else {
-        status.textContent = 'Pasted ' + changed + ' score cell(s).';
-        status.className = 'score-paste-status score-paste-success';
+    if (rejected.length) {
+      setScoreStatus(
+        'Pasted ' + changed + ' cell(s). Skipped ' + rejected.length +
+        ' invalid cell(s): ' + rejected.slice(0, 3).join('; ') +
+        (rejected.length > 3 ? '…' : '') + '.',
+        'score-paste-warning'
+      );
+    } else {
+      setScoreStatus('Pasted ' + changed + ' score cell(s).', 'score-paste-success');
+    }
+
+    const endRow = startRow + rows.length - 1;
+    const pastedColumns = Math.min(
+      SCORE_COLS.length - startColumn,
+      Math.max.apply(null, rows.map(function(row) {
+        return Math.max(0, row.length - columnOffset);
+      }))
+    );
+    if (pastedColumns > 0) {
+      selectScoreRange(
+        { row: startRow, column: startColumn },
+        { row: endRow, column: startColumn + pastedColumns - 1 }
+      );
+    }
+  }
+
+  function startScoreSelection(event) {
+    const point = scorePoint(event.currentTarget);
+    if (event.button !== 0) return;
+    event.preventDefault();
+    isSelectingRange = true;
+    event.currentTarget.focus({ preventScroll: true });
+    if (event.shiftKey && selectionAnchor) {
+      selectionEnd = point;
+    } else {
+      selectionAnchor = point;
+      selectionEnd = point;
+    }
+    renderScoreSelection();
+  }
+
+  function extendScoreSelection(event) {
+    if (!isSelectingRange || event.buttons !== 1) return;
+    selectionEnd = scorePoint(event.currentTarget);
+    renderScoreSelection();
+  }
+
+  function scorePoint(input) {
+    return {
+      row: Number(input.dataset.row),
+      column: Number(input.dataset.columnIndex),
+    };
+  }
+
+  function scoreInputAt(row, column) {
+    return document.querySelector(
+      '.score-input[data-row="' + row + '"][data-column-index="' + column + '"]'
+    );
+  }
+
+  function scoreBounds() {
+    if (!selectionAnchor || !selectionEnd) return null;
+    return {
+      minRow: Math.min(selectionAnchor.row, selectionEnd.row),
+      maxRow: Math.max(selectionAnchor.row, selectionEnd.row),
+      minColumn: Math.min(selectionAnchor.column, selectionEnd.column),
+      maxColumn: Math.max(selectionAnchor.column, selectionEnd.column),
+    };
+  }
+
+  function selectedScoreInputs() {
+    const bounds = scoreBounds();
+    if (!bounds) return [];
+    const selected = [];
+    for (let row = bounds.minRow; row <= bounds.maxRow; row += 1) {
+      for (let column = bounds.minColumn; column <= bounds.maxColumn; column += 1) {
+        const input = scoreInputAt(row, column);
+        if (input) selected.push(input);
       }
     }
+    return selected;
+  }
+
+  function renderScoreSelection() {
+    const selected = new Set(selectedScoreInputs());
+    document.querySelectorAll('.score-input').forEach(function(input) {
+      input.classList.toggle('score-input-selected', selected.has(input));
+    });
+    document.querySelectorAll('tr.score-row-selected').forEach(function(row) {
+      row.classList.remove('score-row-selected');
+    });
+    const bounds = scoreBounds();
+    if (bounds && bounds.minColumn === 0 && bounds.maxColumn === SCORE_COLS.length - 1) {
+      for (let row = bounds.minRow; row <= bounds.maxRow; row += 1) {
+        const input = scoreInputAt(row, 0);
+        if (input) input.closest('tr').classList.add('score-row-selected');
+      }
+    }
+
+    const status = document.getElementById('score-paste-status');
+    if (status && selected.size > 1) {
+      status.textContent = selected.size + ' cells selected. Copy, cut, paste, or clear the range.';
+      status.className = 'score-paste-status';
+    }
+  }
+
+  function selectScoreRange(start, end) {
+    selectionAnchor = start;
+    selectionEnd = end;
+    renderScoreSelection();
+    const active = scoreInputAt(start.row, start.column);
+    if (active) active.focus({ preventScroll: true });
+  }
+
+  function selectScoreRow(row) {
+    selectScoreRange(
+      { row: row, column: 0 },
+      { row: row, column: SCORE_COLS.length - 1 }
+    );
+  }
+
+  function selectScoreColumn(column) {
+    const inputs = document.querySelectorAll('.score-input[data-column-index="' + column + '"]');
+    if (!inputs.length) return;
+    selectScoreRange(
+      { row: Number(inputs[0].dataset.row), column: column },
+      { row: Number(inputs[inputs.length - 1].dataset.row), column: column }
+    );
+  }
+
+  function selectAllScores() {
+    const inputs = document.querySelectorAll('.score-input');
+    if (!inputs.length) return;
+    selectScoreRange(
+      { row: 1, column: 0 },
+      { row: Number(inputs[inputs.length - 1].dataset.row), column: SCORE_COLS.length - 1 }
+    );
+  }
+
+  function selectedRangeText() {
+    const bounds = scoreBounds();
+    if (!bounds) return '';
+    const lines = [];
+    for (let row = bounds.minRow; row <= bounds.maxRow; row += 1) {
+      const values = [];
+      for (let column = bounds.minColumn; column <= bounds.maxColumn; column += 1) {
+        const input = scoreInputAt(row, column);
+        values.push(input ? input.value : '');
+      }
+      lines.push(values.join('\t'));
+    }
+    return lines.join('\n');
+  }
+
+  function copySelectedRange(event) {
+    const selected = selectedScoreInputs();
+    if (selected.length <= 1) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', selectedRangeText());
+  }
+
+  function cutSelectedRange(event) {
+    const selected = selectedScoreInputs();
+    if (selected.length <= 1) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', selectedRangeText());
+    clearSelectedScores();
+  }
+
+  function clearSelectedScores() {
+    const touchedRows = new Set();
+    selectedScoreInputs().forEach(function(input) {
+      input.value = '';
+      touchedRows.add(Number(input.dataset.row));
+    });
+    touchedRows.forEach(recalcRow);
+    setScoreStatus('Cleared ' + selectedScoreInputs().length + ' score cell(s).');
+  }
+
+  function setScoreStatus(message, modifier) {
+    const status = document.getElementById('score-paste-status');
+    if (!status) return;
+    status.textContent = message;
+    status.className = 'score-paste-status' + (modifier ? ' ' + modifier : '');
   }
 
   function parsePastedRow(line) {
@@ -298,6 +510,13 @@
   }
 
   function navigateScoreCell(event) {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      if (selectedScoreInputs().length > 1) {
+        event.preventDefault();
+        clearSelectedScores();
+      }
+      return;
+    }
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key)) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
@@ -308,7 +527,7 @@
     let targetRow = row;
     let targetColumn = column;
 
-    if (event.key === 'Enter' || event.key === 'ArrowDown') targetRow += event.shiftKey ? -1 : 1;
+    if (event.key === 'Enter' || event.key === 'ArrowDown') targetRow += 1;
     if (event.key === 'ArrowUp') targetRow -= 1;
     if (event.key === 'ArrowLeft') targetColumn -= 1;
     if (event.key === 'ArrowRight') targetColumn += 1;
@@ -320,7 +539,14 @@
     if (!target) return;
     event.preventDefault();
     target.focus();
-    target.select();
+    const targetPoint = scorePoint(target);
+    if (event.shiftKey && selectionAnchor) {
+      selectionEnd = targetPoint;
+      renderScoreSelection();
+    } else {
+      selectScoreRange(targetPoint, targetPoint);
+      target.select();
+    }
   }
 
   function validateScoreTable(event) {

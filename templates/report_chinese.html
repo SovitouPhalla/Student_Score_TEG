@@ -151,7 +151,7 @@
         <thead>
           <tr>
             <th class="term-cat-col">{{ _('Category') }}</th>
-            <th class="term-weight-col">{{ _('Contribution') }}</th>
+            <th class="term-weight-col">{{ _('Weight') }}</th>
             {% for t in valid_terms %}
             <th class="term-col {{ 'term-col-released' if all_terms[t] else 'term-col-pending' }}">
               {{ _('Term %(n)s', n=t) }}
@@ -369,8 +369,8 @@
       <thead>
         <tr>
           <th>{{ _('Category') }}</th>
-          <th class="td-ctr">{{ _('Scores') }}</th>
           <th class="td-ctr">{{ _('Contribution') }}</th>
+          <th class="td-ctr">{{ _('Weight') }}</th>
           <th class="td-ctr">{{ _('Grade') }}</th>
         </tr>
       </thead>
@@ -382,7 +382,7 @@
               <tr>
                 <td class="cat-name">{{ col_friendly[col] }}</td>
                 <td class="nyr-cell td-ctr cn-special-status">{{ status_val }}</td>
-                <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
+                <td class="td-ctr cat-weight">— / {{ weight_pct[col] }}</td>
                 <td class="td-ctr"></td>
               </tr>
             {% else %}
@@ -391,7 +391,9 @@
               <tr>
                 <td class="cat-name">{{ col_friendly[col] }}</td>
                 <td class="td-ctr score-cell">{{ "%.1f"|format(s) }}</td>
-                <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
+                <td class="td-ctr cat-weight">
+                  {{ "%.2f"|format(s * score_weights[col]) }} / {{ weight_pct[col] }}
+                </td>
                 <td class="td-ctr">
                   <span class="grade-badge grade-{{ lg }}">{{ lg }}</span>
                 </td>
@@ -401,7 +403,7 @@
             <tr>
               <td class="cat-name">{{ col_friendly[col] }}</td>
               <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
-              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
+              <td class="td-ctr cat-weight">— / {{ weight_pct[col] }}</td>
               <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
             </tr>
           {% endif %}
@@ -416,13 +418,19 @@
               <td class="nyr-cell td-ctr cn-special-status">{{ status_val }}</td>
             {% else %}
               <td class="td-ctr score-final">
-                {{ "%.2f"|format(all_terms[t].TotalGrade | float) }} / 100
+                {{ "%.2f"|format(all_terms[t].TotalGrade | float) }}
               </td>
             {% endif %}
           {% else %}
             <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
           {% endif %}
-          <td class="td-ctr cat-weight">100%</td>
+          <td class="td-ctr cat-weight">
+            {% if all_terms[t] and status_val not in ('WF', 'AU') %}
+              {{ "%.2f"|format(all_terms[t].TotalGrade | float) }} / 100%
+            {% else %}
+              — / 100%
+            {% endif %}
+          </td>
           <td></td>
         </tr>
 
