@@ -382,7 +382,7 @@
               <tr>
                 <td class="cat-name">{{ col_friendly[col] }}</td>
                 <td class="nyr-cell td-ctr cn-special-status">{{ status_val }}</td>
-                <td class="td-ctr cat-weight">— / {{ weight_pct[col] }}</td>
+                <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
                 <td class="td-ctr"></td>
               </tr>
             {% else %}
@@ -390,10 +390,10 @@
               {% set lg = letter_grade(s) | trim %}
               <tr>
                 <td class="cat-name">{{ col_friendly[col] }}</td>
-                <td class="td-ctr score-cell">{{ "%.1f"|format(s) }}</td>
-                <td class="td-ctr cat-weight">
-                  {{ "%.2f"|format(s * score_weights[col]) }} / {{ weight_pct[col] }}
-                </td>
+              <td class="td-ctr score-cell">
+                {{ "%.2f"|format(s * score_weights[col]) }}
+              </td>
+              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
                 <td class="td-ctr">
                   <span class="grade-badge grade-{{ lg }}">{{ lg }}</span>
                 </td>
@@ -403,7 +403,7 @@
             <tr>
               <td class="cat-name">{{ col_friendly[col] }}</td>
               <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
-              <td class="td-ctr cat-weight">— / {{ weight_pct[col] }}</td>
+              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
               <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
             </tr>
           {% endif %}
@@ -424,13 +424,7 @@
           {% else %}
             <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
           {% endif %}
-          <td class="td-ctr cat-weight">
-            {% if all_terms[t] and status_val not in ('WF', 'AU') %}
-              {{ "%.2f"|format(all_terms[t].TotalGrade | float) }} / 100%
-            {% else %}
-              — / 100%
-            {% endif %}
-          </td>
+          <td class="td-ctr cat-weight">100%</td>
           <td></td>
         </tr>
 
