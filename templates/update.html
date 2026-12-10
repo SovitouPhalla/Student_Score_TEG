@@ -131,6 +131,7 @@
             </th>
             {% endfor %}
             <th class="apv-final-col">Final Report</th>
+            <th class="teacher-class-col">Change Class</th>
           </tr>
         </thead>
         <tbody>
@@ -161,6 +162,28 @@
             {% endfor %}
             <td class="apv-final-col" id="live-final-{{ ridx }}">
               {{ "%.2f"|format(row.final|float) if row.final != '' else '—' }}
+            </td>
+            <td class="teacher-class-col">
+              <select name="target_class_{{ loop.index0 }}"
+                      aria-label="New class for {{ row.name }}"
+                      {% if not row.student_id %}disabled{% endif %}>
+                {% for target_class in class_labels %}
+                <option value="{{ target_class }}"
+                        {% if target_class == class_label %}selected{% endif %}>
+                  {{ target_class }}
+                </option>
+                {% endfor %}
+              </select>
+              <button type="submit"
+                      class="btn btn-outline btn-xs"
+                      name="move_row_index"
+                      value="{{ loop.index0 }}"
+                      formaction="{{ url_for('update_change_class') }}"
+                      formmethod="POST"
+                      {% if not row.student_id %}disabled{% endif %}
+                      onclick="return confirm('Move {{ row.name }} to the selected class? Existing grade history will not be changed.');">
+                Move
+              </button>
             </td>
           </tr>
           {% endfor %}
@@ -550,6 +573,10 @@
   }
 
   function validateScoreTable(event) {
+    if (event.submitter && event.submitter.getAttribute('formaction') ===
+        '{{ url_for("update_change_class") }}') {
+      return;
+    }
     const inputs = Array.from(document.querySelectorAll('.score-input'));
     const invalidRowIndexes = new Set();
     const rows = new Map();

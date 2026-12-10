@@ -1457,6 +1457,86 @@ def update():
     )
 
 
+@app.route("/update/change_class", methods=["POST"])
+def update_change_class():
+    """Allow a teacher to move one student to another class in their department."""
+    if "teacher_user" not in session:
+        flash("Please log in as a teacher to access this page.", "warning")
+        return redirect(url_for("teacher_login_select"))
+
+    dept = session.get("teacher_dept", "en")
+    current_class = request.form.get("class_label", "").strip()
+    term_raw = request.form.get("term", "").strip()
+
+    try:
+        row_index = int(request.form.get("move_row_index", ""))
+    except (TypeError, ValueError):
+        flash("Invalid student row.", "error")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    student_ids = request.form.getlist("student_ids")
+    if row_index < 0 or row_index >= len(student_ids):
+        flash("Invalid class-change request.", "error")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    student_id = str(student_ids[row_index]).strip()
+    target_class = request.form.get(f"target_class_{row_index}", "").strip()
+    if not student_id:
+        flash("A Student ID is required before a teacher can move the student.", "error")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    try:
+        students_df, grades_df, class_labels = _load_for_update(dept)
+    except (FileNotFoundError, OSError) as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    if target_class not in class_labels:
+        flash("Please select a valid class in your department.", "error")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    student_mask = students_df["StudentID"].astype(str).str.strip() == student_id
+    current_mask = (
+        student_mask
+        & (students_df["ClassLabel"].astype(str).str.strip() == current_class)
+    )
+    if not current_mask.any():
+        flash("That student is no longer in the selected class. Refresh the page.", "warning")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+    if target_class == current_class:
+        flash("The student is already in that class.", "info")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    row_idx = students_df.index[current_mask][0]
+    student_name = str(students_df.at[row_idx, "Name"]).strip()
+
+    try:
+        if dept == "cn":
+            cn_students_df, cn_grades_df = load_cn_sheets()
+            cn_mask = cn_students_df["No"].astype(str).str.strip() == student_id
+            if not cn_mask.any():
+                raise OSError("Student record could not be found.")
+            cn_students_df.loc[cn_mask, "Class"] = target_class
+            save_cn_sheets(cn_students_df, cn_grades_df)
+        else:
+            students_df.at[row_idx, "ClassLabel"] = target_class
+            if "AcademicYear" in students_df:
+                students_df.at[row_idx, "AcademicYear"] = academic_year_for_class(
+                    students_df, target_class
+                )
+            save_sheets(students_df, grades_df)
+    except OSError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+    flash(
+        f'{student_name} moved from {current_class} to {target_class}. '
+        "Existing grade history is unchanged.",
+        "success",
+    )
+    return redirect(url_for("update", class_label=current_class, term=term_raw))
+
+
 @app.route("/update/save_class", methods=["POST"])
 def update_save_class():
     """
