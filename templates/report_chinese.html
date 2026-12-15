@@ -29,18 +29,20 @@
 {% endmacro %}
 
 {% set col_friendly = {
-  'Behavior':  _('Behavior'),
+  'Behavior':  _('Behaviour'),
   'CP':        _('Class Participation'),
   'Homework':  _('Homework'),
-  'Quiz':      _('Quizzes'),
-  'FinalTest': _('Final Test')
+  'Quiz':      _('Quiz'),
+  'MidTerm':   _('Midterm'),
+  'FinalTest': _('Final')
 } %}
 {% set weight_pct = {
-  'Behavior':  '10%',
-  'CP':        '10%',
-  'Homework':  '20%',
-  'Quiz':      '20%',
-  'FinalTest': '40%'
+  'Behavior':  '5%',
+  'CP':        '5%',
+  'Homework':  '15%',
+  'Quiz':      '15%',
+  'MidTerm':   '25%',
+  'FinalTest': '35%'
 } %}
 
 <div class="report-card">
@@ -502,14 +504,6 @@
     <div class="signature-block">
       <div class="signature-line"></div>
       <p>{{ _('Class Teacher') }}</p>
-    </div>
-    <div class="signature-block">
-      <div class="signature-line"></div>
-      <p>{{ _('Principal') }}</p>
-    </div>
-    <div class="signature-block">
-      <div class="signature-line"></div>
-      <p>{{ _('Parent / Guardian') }}</p>
     </div>
   </div>
 

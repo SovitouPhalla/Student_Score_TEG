@@ -127,7 +127,7 @@
             <th class="apv-name-col" data-select-all>Student</th>
             {% for col in score_cols %}
             <th class="apv-score-col" data-column-index="{{ loop.index0 }}">
-              {{ col }}<br><span class="apv-wt">{{ (score_weights[col] * 100) | int }}%</span>
+              {{ score_labels.get(col, col) }}<br><span class="apv-wt">{{ (score_weights[col] * 100) | int }}%</span>
             </th>
             {% endfor %}
             <th class="apv-final-col">Final Report</th>

@@ -146,8 +146,8 @@
       <thead>
         <tr>
           <th>{{ _('Category') }}</th>
-          <th class="td-ctr">{{ _('Contribution') }}</th>
           <th class="td-ctr">{{ _('Weight') }}</th>
+          <th class="td-ctr">{{ _('Contribution') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -156,16 +156,16 @@
             {% set s = all_terms[t][col] | float %}
             <tr>
               <td class="cat-name">{{ col_friendly[col] }}</td>
+              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
               <td class="td-ctr cat-weight">
                 {{ "%.2f"|format(s * score_weights[col]) }}
               </td>
-              <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
             </tr>
           {% else %}
             <tr>
               <td class="cat-name">{{ col_friendly[col] }}</td>
-              <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
               <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
+              <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
             </tr>
           {% endif %}
         {% endfor %}
@@ -173,6 +173,7 @@
       <tfoot>
         <tr class="term-detail-final-row">
           <td><strong>{{ _('Final Report Score') }}</strong></td>
+          <td class="td-ctr score-final">100%</td>
           {% if all_terms[t] %}
             <td class="td-ctr score-final">
               {{ "%.2f"|format(all_terms[t].FinalReport | float) }}
@@ -180,10 +181,10 @@
           {% else %}
             <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
           {% endif %}
-          <td class="td-ctr score-final">100%</td>
         </tr>
         <tr class="status-row">
           <td><strong>{{ _('Grade') }}</strong></td>
+          <td></td>
           {% if all_terms[t] %}
             {% set fr_s = all_terms[t].FinalReport | float %}
             {% set lg_s = en_letter_grade(fr_s) %}
@@ -195,7 +196,6 @@
           {% else %}
             <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
           {% endif %}
-          <td></td>
         </tr>
       </tfoot>
     </table>
@@ -222,14 +222,6 @@
     <div class="signature-block">
       <div class="signature-line"></div>
       <p>{{ _('Class Teacher') }}</p>
-    </div>
-    <div class="signature-block">
-      <div class="signature-line"></div>
-      <p>{{ _('Principal') }}</p>
-    </div>
-    <div class="signature-block">
-      <div class="signature-line"></div>
-      <p>{{ _('Parent / Guardian') }}</p>
     </div>
   </div>
 

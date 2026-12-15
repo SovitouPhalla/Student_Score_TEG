@@ -207,13 +207,14 @@ app.jinja_env.globals["en_letter_grade"] = en_letter_grade
 
 # ── Chinese Department constants ──────────────────────────────────────────────
 CN_EXCEL_PATH    = os.path.join(BASE_DIR, "chinese_grades.xlsx")
-CN_SCORE_COLS    = ["Behavior", "CP", "Homework", "Quiz", "FinalTest"]
+CN_SCORE_COLS    = ["Behavior", "CP", "Homework", "Quiz", "MidTerm", "FinalTest"]
 CN_SCORE_WEIGHTS = {
-    "Behavior":  0.10,
-    "CP":        0.10,
-    "Homework":  0.20,
-    "Quiz":      0.20,
-    "FinalTest": 0.40,
+    "Behavior":  0.05,
+    "CP":        0.05,
+    "Homework":  0.15,
+    "Quiz":      0.15,
+    "MidTerm":   0.25,
+    "FinalTest": 0.35,
 }
 CN_PASS_THRESHOLD = 60.0
 CN_VALID_TERMS    = (1, 2, 3, 4)
@@ -1309,13 +1310,25 @@ def _render_update(term=None, class_label=None, class_labels=None,
     """Central render helper — keeps the update routes DRY."""
     if error:
         flash(error, "error")
+    effective_score_cols = score_cols if score_cols is not None else SCORE_COLS
+    score_labels = {col: col for col in effective_score_cols}
+    if effective_score_cols == CN_SCORE_COLS:
+        score_labels.update({
+            "Behavior": "Behaviour",
+            "CP": "CP",
+            "Homework": "Homework",
+            "Quiz": "Quiz",
+            "MidTerm": "Midterm",
+            "FinalTest": "Final",
+        })
     return render_template(
         "update.html",
         term                 = term,
         class_label          = class_label,
         class_labels         = class_labels or [],
         class_rows           = class_rows or [],
-        score_cols           = score_cols if score_cols is not None else SCORE_COLS,
+        score_cols           = effective_score_cols,
+        score_labels         = score_labels,
         score_weights        = score_weights if score_weights is not None else SCORE_WEIGHTS,
         valid_terms          = valid_terms if valid_terms is not None else VALID_TERMS,
         changes_requested    = changes_requested or [],
@@ -1373,7 +1386,10 @@ def _class_term_rows(dept, students_df, grades_df, class_label, term, score_cols
             else:
                 grade_row = get_student_term(grades_df, sid, term, academic_year)
         if grade_row is not None:
-            scores = {col: grade_row.get(col, "") for col in score_cols}
+            scores = {
+                col: "" if pd.isna(grade_row.get(col)) else grade_row.get(col)
+                for col in score_cols
+            }
             final  = grade_row.get("FinalReport", grade_row.get("TotalGrade", ""))
         else:
             scores = {col: "" for col in score_cols}
@@ -2113,15 +2129,15 @@ def init_cn_excel() -> None:
     Create chinese_grades.xlsx with two empty sheets if the file is absent.
     Students sheet: StudentID | Name in Chinese | Name in English |
                     ClassLabel | ParentPassword
-    Grades sheet:   No | Term | Behavior | CP | Homework | Quiz | FinalTest |
-                    TotalGrade | Status
+    Grades sheet:   StudentID | Term | Conduct | CP | HW_ASS | QUIZ |
+                    MidTerm | Final | FinalReport | Status
     """
     if os.path.exists(CN_EXCEL_PATH):
         return
     students_df = pd.DataFrame(columns=CN_STUDENT_COLUMNS)
     grades_df   = pd.DataFrame(columns=[
-        "No", "Term", "Behavior", "CP", "Homework",
-        "Quiz", "FinalTest", "TotalGrade", "Status",
+        "StudentID", "Term", "Conduct", "CP", "HW_ASS",
+        "QUIZ", "MidTerm", "Final", "FinalReport", "Status",
     ])
     with pd.ExcelWriter(CN_EXCEL_PATH, engine="openpyxl") as writer:
         students_df.to_excel(writer, sheet_name="Students", index=False)
@@ -2183,12 +2199,27 @@ def load_cn_sheets():
                 CN_EXCEL_PATH,
                 sheet_name="Grades",
                 engine="openpyxl",
-                dtype={"No": str, "Status": str},
+                dtype={"No": str, "StudentID": str, "Status": str},
             )
+            if "No" not in grades_df and "StudentID" in grades_df:
+                grades_df.rename(
+                    columns={
+                        "StudentID": "No",
+                        "Conduct": "Behavior",
+                        "HW_ASS": "Homework",
+                        "QUIZ": "Quiz",
+                        "Final": "FinalTest",
+                        "FinalReport": "TotalGrade",
+                    },
+                    inplace=True,
+                )
+            for required_column in [*CN_SCORE_COLS, "TotalGrade", "Status"]:
+                if required_column not in grades_df:
+                    grades_df[required_column] = ""
         else:
             grades_df = pd.DataFrame(columns=[
                 "No", "Term", "Behavior", "CP", "Homework",
-                "Quiz", "FinalTest", "TotalGrade", "Status",
+                "Quiz", "MidTerm", "FinalTest", "TotalGrade", "Status",
             ])
         return students_df, grades_df
     except PermissionError:
@@ -2203,7 +2234,7 @@ def load_cn_sheets():
 def cn_calc_total(scores: dict) -> float:
     """
     Weighted total grade for the Chinese department.
-    Behavior 10% | CP 10% | Homework 20% | Quiz 20% | FinalTest 40%
+    Behavior 5% | CP 5% | Homework 15% | Quiz 15% | MidTerm 25% | Final 35%
     """
     return round(
         sum(float(scores[col]) * weight for col, weight in CN_SCORE_WEIGHTS.items()),
@@ -2292,10 +2323,32 @@ def save_cn_sheets(students_df: pd.DataFrame, grades_df: pd.DataFrame) -> None:
         "ClassLabel": students_df["Class"].fillna("").astype(str),
         "ParentPassword": students_df["Password"].fillna("").astype(str),
     })
+    grades_to_save = pd.DataFrame({
+        "StudentID": grades_df["No"].fillna("").astype(str)
+            if "No" in grades_df else "",
+        "Term": grades_df["Term"].fillna("")
+            if "Term" in grades_df else "",
+        "Conduct": grades_df["Behavior"].fillna("")
+            if "Behavior" in grades_df else "",
+        "CP": grades_df["CP"].fillna("")
+            if "CP" in grades_df else "",
+        "HW_ASS": grades_df["Homework"].fillna("")
+            if "Homework" in grades_df else "",
+        "QUIZ": grades_df["Quiz"].fillna("")
+            if "Quiz" in grades_df else "",
+        "MidTerm": grades_df["MidTerm"].fillna("")
+            if "MidTerm" in grades_df else "",
+        "Final": grades_df["FinalTest"].fillna("")
+            if "FinalTest" in grades_df else "",
+        "FinalReport": grades_df["TotalGrade"].fillna("")
+            if "TotalGrade" in grades_df else "",
+        "Status": grades_df["Status"].fillna("")
+            if "Status" in grades_df else "",
+    })
     try:
         with pd.ExcelWriter(CN_EXCEL_PATH, engine="openpyxl") as writer:
             students_to_save.to_excel(writer, sheet_name="Students", index=False)
-            grades_df.to_excel(writer,   sheet_name="Grades",   index=False)
+            grades_to_save.to_excel(writer, sheet_name="Grades", index=False)
             if not teachers_df.empty:
                 teachers_df.to_excel(writer, sheet_name="Teachers", index=False)
     except PermissionError:

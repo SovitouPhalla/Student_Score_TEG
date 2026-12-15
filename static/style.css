@@ -726,7 +726,7 @@ body {
 /* Signature area */
 .report-signature-area {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   gap: 1rem;
   margin: 1.5rem 0;
   padding-top: 1rem;
@@ -734,7 +734,7 @@ body {
 }
 
 .signature-block {
-  flex: 1;
+  flex: 0 1 280px;
   text-align: center;
   font-family: 'Arial', sans-serif;
   font-size: .8rem;
@@ -1004,12 +1004,21 @@ select:focus {
 @media print {
   .navbar, .flash-container, .report-print-row, .footer { display: none; }
   html, body { background: #fff; }
+  .report-card, .report-card * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .report-card {
     background: #fff;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 2px solid #000;
+    border: 2px solid var(--navy);
     box-shadow: none;
+  }
+  .report-header-logo,
+  .accreditation-logo {
+    filter: none !important;
+    opacity: 1 !important;
   }
   .main-content { margin: 0; max-width: 100%; }
 }
@@ -1525,11 +1534,8 @@ select:focus {
   max-height: 80px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: grayscale(100%);     /* greyscale on screen */
-  transition: filter .3s;
+  filter: none;
 }
-
-.report-header-logo:hover { filter: none; }  /* reveal colour on hover */
 
 /* ── Accreditation footer ─────────────────────────────────── */
 .report-accreditation {
@@ -1564,12 +1570,6 @@ select:focus {
   max-width: 140px;
   width: auto;
   object-fit: contain;
-  filter: grayscale(100%);     /* muted on screen */
-  opacity: .75;
-  transition: filter .3s, opacity .3s;
-}
-
-.accreditation-logo:hover {
   filter: none;
   opacity: 1;
 }
