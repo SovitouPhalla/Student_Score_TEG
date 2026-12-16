@@ -206,8 +206,6 @@ def available_class_teachers(teachers_df: pd.DataFrame, dept: str) -> list[str]:
         for name in names.tolist()
         if name and name not in excluded
     }
-    if dept == "en":
-        available.update(EN_ADDITIONAL_CLASS_TEACHERS)
     return sorted(available)
 
 
@@ -340,8 +338,8 @@ EN_CLASS_TEACHER_DISPLAY_NAMES = {
     "Teacher Neth": "Nem Sreyneth",
     "Teacher Chea Vitou": "Chea Vitou",
     "Teacher Vitou Chea": "Chea Vitou",
+    "Teacher Phumint": "Visal Phumint",
 }
-EN_ADDITIONAL_CLASS_TEACHERS = {"Visal Phumint"}
 CN_SCORE_WEIGHTS = {
     "Behavior":  0.05,
     "CP":        0.05,
