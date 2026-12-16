@@ -502,10 +502,10 @@
   <!-- â”€â”€ Signature / footer area â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
   <div class="report-signature-area">
     <div class="signature-block">
-      <div class="signature-line"></div>
       {% if class_teacher | default('') %}
         <p class="class-teacher-name">{{ class_teacher }}</p>
       {% endif %}
+      <div class="signature-line"></div>
       <p>{{ _('Class Advisor') }}</p>
     </div>
   </div>

@@ -220,10 +220,15 @@
   <!-- ── Signature area ────────────────────────────────────────── -->
   <div class="report-signature-area">
     <div class="signature-block">
+      <p class="class-teacher-name">Rayje Lynn M. Felicano</p>
       <div class="signature-line"></div>
+      <p>{{ _('English Department Head') }}</p>
+    </div>
+    <div class="signature-block">
       {% if class_teacher | default('') %}
         <p class="class-teacher-name">{{ class_teacher }}</p>
       {% endif %}
+      <div class="signature-line"></div>
       <p>{{ _('Class Advisor') }}</p>
     </div>
   </div>

@@ -120,9 +120,16 @@
   </p>
 
   <div class="report-signature-area">
+    {% if dept == 'en' %}
     <div class="signature-block">
+      <p class="class-teacher-name">Rayje Lynn M. Felicano</p>
       <div class="signature-line"></div>
+      <p>English Department Head</p>
+    </div>
+    {% endif %}
+    <div class="signature-block">
       {% if class_teacher %}<p class="class-teacher-name">{{ class_teacher }}</p>{% endif %}
+      <div class="signature-line"></div>
       <p>Class Advisor</p>
     </div>
   </div>

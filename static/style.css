@@ -727,7 +727,7 @@ body {
 .report-signature-area {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: 2.5rem;
   margin: 1.5rem 0;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
@@ -2382,8 +2382,8 @@ select:focus {
   .meta-value { font-size: .88rem; }
 
   .term-card-header {
-    margin-bottom: .5rem;
-    padding-bottom: .4rem;
+    margin-bottom: .7rem;
+    padding-bottom: .55rem;
   }
 
   .term-card-title { font-size: 1.3rem; }
@@ -2395,39 +2395,59 @@ select:focus {
   }
 
   .score-table {
-    margin-bottom: .4rem;
-    font-size: .84rem;
+    margin-bottom: .65rem;
+    font-size: 1rem;
+  }
+
+  .term-single-view:not([style*="display:none"]) {
+    flex: 1;
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  .term-single-view:not([style*="display:none"]) > .score-table {
+    flex: 1;
+    height: 100%;
+  }
+
+  .term-single-view:not([style*="display:none"]) > .score-table tbody tr {
+    height: 4rem;
   }
 
   .score-table th,
   .term-detail-table th {
-    padding: .42rem .65rem;
-    font-size: .76rem;
+    padding: .62rem .85rem;
+    font-size: .86rem;
   }
 
   .score-table td,
   .term-detail-final-row td {
-    padding: .42rem .65rem;
+    padding: .66rem .85rem;
+  }
+
+  .score-table tbody tr {
+    height: 2.5rem;
   }
 
   .grade-badge {
-    font-size: .74rem;
-    padding: .05rem 0;
+    font-size: .82rem;
+    padding: .08rem .1rem;
   }
 
   .term-progress-wrap { margin-bottom: .2rem; }
   .term-progress-label {
-    margin-bottom: .35rem;
-    font-size: .76rem;
+    margin-bottom: .7rem;
+    font-size: .82rem;
   }
 
   .report-signature-area {
     margin: auto 0 .45rem;
-    padding-top: .35rem;
+    padding-top: .5rem;
+    gap: 3rem;
   }
 
-  .signature-line { margin-top: .9rem; }
-  .signature-block { font-size: .76rem; }
+  .signature-line { margin-top: 1rem; }
+  .signature-block { font-size: .82rem; }
 
   .report-accreditation {
     gap: .2rem;
@@ -2455,6 +2475,15 @@ select:focus {
     margin: 0;
     break-after: page;
     page-break-after: always;
+  }
+
+  .class-report-page > .score-table {
+    flex: 1;
+    height: 100%;
+  }
+
+  .class-report-page > .score-table tbody tr {
+    height: 4rem;
   }
 
   .class-report-page:last-child {
