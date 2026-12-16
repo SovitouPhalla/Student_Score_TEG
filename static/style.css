@@ -763,6 +763,41 @@ body {
 
 .class-teacher-assignment-row:last-child { border-bottom: 0; }
 
+.class-print-controls,
+.class-print-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.class-print-form .form-group { margin: 0; }
+
+.class-report-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  max-width: 750px;
+  margin: 0 auto 1rem;
+  padding: .8rem 1rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.class-report-page {
+  margin-bottom: 1.5rem;
+}
+
+.class-report-page .report-meta-row {
+  min-height: 0;
+}
+
 /* Print / logout row */
 .report-print-row {
   display: flex;
@@ -2409,5 +2444,18 @@ select:focus {
   .cn-report-footer-date {
     margin: .25rem 0;
     font-size: .68rem;
+  }
+
+  .class-report-toolbar { display: none; }
+
+  .class-report-page {
+    margin: 0;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .class-report-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }

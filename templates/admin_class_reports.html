@@ -1,0 +1,143 @@
+{% extends "layout.html" %}
+{% block title %}Print {{ class_label }} Reports{% endblock %}
+
+{% block content %}
+<div class="class-report-toolbar">
+  <div>
+    <strong>{{ class_label }} — Term {{ term }}</strong>
+    <div class="admin-subtitle">
+      {{ reports | length }} of {{ total_students }} reports available to print
+    </div>
+  </div>
+  <div class="btn-row">
+    <a href="{{ url_for('admin_dashboard', dept=dept, filter_class=class_label) }}"
+       class="btn btn-outline">← Back</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨 Print All</button>
+  </div>
+</div>
+
+{% for report in reports %}
+<div class="report-card class-report-page">
+  <div class="report-header">
+    <img src="{{ url_for('static', filename='teg-logo.png') }}"
+         alt="Tribal Education Group"
+         class="report-header-logo" />
+    <div class="report-school-info">
+      <h1 class="report-school-name">Tribal Education Group</h1>
+      <p class="report-school-sub">
+        {{ 'Chinese Department — ' if dept == 'cn' else '' }}Official Term Report Card
+      </p>
+    </div>
+  </div>
+
+  <hr class="report-divider" />
+
+  <div class="report-meta-row">
+    <div class="report-meta">
+      <div class="report-meta-item">
+        <span class="meta-label">Student Name</span>
+        <span class="meta-value">{{ report.student.Name }}</span>
+      </div>
+      <div class="report-meta-item">
+        <span class="meta-label">{{ 'No. in List' if dept == 'cn' else 'Student ID' }}</span>
+        <span class="meta-value">{{ report.student.StudentID or '—' }}</span>
+      </div>
+      <div class="report-meta-item">
+        <span class="meta-label">Class</span>
+        <span class="meta-value">{{ class_label }}</span>
+      </div>
+      <div class="report-meta-item">
+        <span class="meta-label">Report Generated</span>
+        <span class="meta-value">{{ report_generated }}</span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="report-divider" />
+
+  <div class="term-card-header">
+    <div>
+      <h2 class="term-card-title">Term {{ term }} Report</h2>
+      <p class="term-card-sub">{{ report.student.Name }} &bull; {{ class_label }}</p>
+    </div>
+    {% if report.status in ('PASSED', 'PASS') %}
+      <span class="term-status-badge badge-status-pass">✔ Passed</span>
+    {% elif report.status in ('FAILED', 'FAIL') %}
+      <span class="term-status-badge badge-status-fail">✘ Failed</span>
+    {% else %}
+      <span class="term-status-badge badge-status-incomplete">{{ report.status }}</span>
+    {% endif %}
+  </div>
+
+  <table class="score-table term-detail-table">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th class="td-ctr">Weight</th>
+        <th class="td-ctr">Contribution</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for col in score_cols %}
+      <tr>
+        <td class="cat-name">{{ score_labels[col] }}</td>
+        <td class="td-ctr cat-weight">{{ (score_weights[col] * 100) | int }}%</td>
+        <td class="td-ctr cat-weight">
+          {{ "%.2f"|format((report.grade[col] | float) * score_weights[col]) }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="term-detail-final-row">
+        <td><strong>Final Report Score</strong></td>
+        <td class="td-ctr score-final">100%</td>
+        <td class="td-ctr score-final">
+          {{ "%.2f"|format(
+            (report.grade.TotalGrade if dept == 'cn' else report.grade.FinalReport) | float
+          ) }}
+        </td>
+      </tr>
+      <tr class="status-row">
+        <td><strong>Grade</strong></td>
+        <td></td>
+        <td class="status-cell {{ 'status-pass-cell' if report.status in ('PASSED', 'PASS') else 'status-fail-cell' }} td-ctr">
+          {{ report.status }} ({{ report.letter_grade }})
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+
+  {% set final_score = (report.grade.TotalGrade if dept == 'cn' else report.grade.FinalReport) | float %}
+  <div class="term-progress-wrap">
+    <div class="term-progress-bar"
+         style="width: {{ [final_score, 100] | min }}%;
+                background: {{ '#16a34a' if final_score >= threshold else '#dc2626' }};"></div>
+  </div>
+  <p class="term-progress-label">
+    Score: <strong>{{ "%.2f"|format(final_score) }}%</strong>
+    &nbsp;&bull;&nbsp; Passing threshold: {{ threshold | int }}%
+  </p>
+
+  <div class="report-signature-area">
+    <div class="signature-block">
+      <div class="signature-line"></div>
+      {% if class_teacher %}<p class="class-teacher-name">{{ class_teacher }}</p>{% endif %}
+      <p>Class Teacher</p>
+    </div>
+  </div>
+
+  <div class="report-accreditation">
+    <span class="accreditation-label">Accredited by</span>
+    <div class="accreditation-logos">
+      <img src="{{ url_for('static', filename='tfsl-logo.png') }}"
+           alt="The Foundation for School Leadership"
+           class="accreditation-logo" />
+      <img src="{{ url_for('static', filename='tfsl-school-logo.png') }}"
+           alt="The Tribal School of Foreign Languages"
+           class="accreditation-logo" />
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

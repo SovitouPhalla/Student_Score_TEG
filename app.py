@@ -1980,6 +1980,123 @@ def admin_dashboard():
         total        = len(students_df),
         filtered     = len(students),
         dept         = dept,
+        print_terms  = valid_terms_for_class(filter_class, dept) if filter_class else (),
+    )
+
+
+# ── Admin: class report batch printing ────────────────────────────────────────
+
+@app.route("/admin/class-reports")
+def admin_class_reports():
+    """Print one approved/released report per student in a selected class."""
+    guard = _admin_required()
+    if guard:
+        return guard
+
+    dept = _admin_dept(request.args)
+    class_label = request.args.get("class_label", "").strip()
+    if not class_label:
+        flash("Select a class before printing reports.", "warning")
+        return redirect(url_for("admin_dashboard", dept=dept))
+
+    valid_terms = valid_terms_for_class(class_label, dept)
+    try:
+        term = int(request.args.get("term", str(min(valid_terms))))
+    except (TypeError, ValueError):
+        term = min(valid_terms)
+    if term not in valid_terms:
+        flash("Invalid term for the selected class.", "error")
+        return redirect(url_for("admin_dashboard", dept=dept, filter_class=class_label))
+
+    try:
+        students_df, grades_df, _, _ = _admin_load(dept)
+    except (FileNotFoundError, OSError) as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("admin_dashboard", dept=dept))
+
+    class_students = get_students_by_class(students_df, class_label)
+    if not class_students:
+        flash("The selected class does not contain any students.", "warning")
+        return redirect(url_for("admin_dashboard", dept=dept))
+
+    reports = []
+    approval_df = load_approval() if dept == "en" else None
+    for student in class_students:
+        student_id = str(student.get("StudentID", "")).strip()
+        if not student_id:
+            continue
+
+        if dept == "en":
+            academic_year = str(student.get("AcademicYear") or CURRENT_ACADEMIC_YEAR)
+            grade = get_student_term(grades_df, student_id, term, academic_year)
+            if grade is None or not is_approved(
+                approval_df, student_id, term, academic_year
+            ):
+                continue
+            final_score = float(grade["FinalReport"])
+            reports.append({
+                "student": student,
+                "grade": grade,
+                "status": "PASSED" if final_score >= PASS_THRESHOLD else "FAILED",
+                "letter_grade": en_letter_grade(final_score),
+            })
+        else:
+            grade = cn_get_term(grades_df, student_id, term)
+            if grade is None:
+                continue
+            status = str(grade.get("Status", "")).strip().upper()
+            reports.append({
+                "student": student,
+                "grade": grade,
+                "status": status,
+                "letter_grade": (
+                    cn_letter_grade(float(grade["TotalGrade"]))[0]
+                    if status not in ("WF", "AU") else status
+                ),
+            })
+
+    if not reports:
+        message = (
+            f"No approved reports are available for {class_label}, Term {term}."
+            if dept == "en"
+            else f"No reports are available for {class_label}, Term {term}."
+        )
+        flash(message, "warning")
+        return redirect(url_for("admin_dashboard", dept=dept, filter_class=class_label))
+
+    return render_template(
+        "admin_class_reports.html",
+        dept=dept,
+        class_label=class_label,
+        term=term,
+        reports=reports,
+        score_cols=CN_SCORE_COLS if dept == "cn" else SCORE_COLS,
+        score_weights=CN_SCORE_WEIGHTS if dept == "cn" else SCORE_WEIGHTS,
+        score_labels=(
+            {
+                "Behavior": "Behaviour",
+                "CP": "Class Participation",
+                "Homework": "Homework",
+                "Quiz": "Quiz",
+                "MidTerm": "Midterm",
+                "FinalTest": "Final",
+            }
+            if dept == "cn"
+            else {
+                "Conduct": "Conduct",
+                "CP": "Class Participation",
+                "HW_ASS": "Homework & Assignments",
+                "QUIZ": "Quiz",
+                "MidTerm": "Mid-Term Exam",
+                "Final": "Final Exam",
+            }
+        ),
+        threshold=CN_PASS_THRESHOLD if dept == "cn" else PASS_THRESHOLD,
+        class_teacher=get_class_teacher(dept, class_label),
+        report_generated=report_generated_date(
+            CN_EXCEL_PATH if dept == "cn" else EXCEL_PATH
+        ),
+        total_students=len(class_students),
     )
 
 

@@ -126,6 +126,31 @@
     </form>
   </div>
 
+  {% if filter_class %}
+  <div class="admin-card class-print-controls">
+    <div>
+      <strong>Print Class Reports</strong>
+      <p class="admin-subtitle">
+        Prints one A4 report per student. English reports are limited to HOD-approved scores.
+      </p>
+    </div>
+    <form method="GET" action="{{ url_for('admin_class_reports') }}"
+          class="class-print-form">
+      <input type="hidden" name="dept" value="{{ dept }}" />
+      <input type="hidden" name="class_label" value="{{ filter_class }}" />
+      <div class="form-group">
+        <label for="print-term">Term</label>
+        <select id="print-term" name="term">
+          {% for term in print_terms %}
+            <option value="{{ term }}">Term {{ term }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">🖨 Print Class Reports</button>
+    </form>
+  </div>
+  {% endif %}
+
   <!-- ── Roster table ────────────────────────────────────────────────── -->
   <div class="admin-card admin-table-card">
     {% if students %}
