@@ -171,10 +171,7 @@ def get_class_teacher(dept: str, class_label: str) -> str:
 
 def format_class_teacher_name(teacher_name: str) -> str:
     """Apply report-only titles without changing login usernames."""
-    teacher_name = str(teacher_name).strip()
-    if teacher_name == "Rayje Lynn M. Felicano":
-        return "Senior Vice President Rayje Lynn M. Felicano"
-    return teacher_name
+    return str(teacher_name).strip()
 
 
 def _class_assignment_parts(class_label: str) -> tuple[str, str] | None:
