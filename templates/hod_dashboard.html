@@ -13,9 +13,14 @@
         Scores are hidden from parents until explicitly approved here.
       </p>
     </div>
-    <a href="{{ url_for('update') }}" class="btn btn-outline btn-sm">
-      ← Back to Teacher Portal
-    </a>
+    <div class="btn-row">
+      <a href="{{ url_for('hod_class_teachers') }}" class="btn btn-secondary btn-sm">
+        Assign Class Teachers
+      </a>
+      <a href="{{ url_for('update') }}" class="btn btn-outline btn-sm">
+        ← Back to Teacher Portal
+      </a>
+    </div>
   </div>
 
   <!-- ── Class + Term selector ───────────────────────────────────────── -->

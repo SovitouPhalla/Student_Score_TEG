@@ -10,3 +10,7 @@ __pycache__/
 .env
 venv/
 teg-env/
+
+# Local class-teacher assignments (managed by the HOD page)
+class_teachers.json
+class_teachers.json.tmp

@@ -30,6 +30,7 @@ POST /update/save       → teacher: validate, calculate, upsert row
 """
 
 import glob
+import json
 import os
 import re
 from datetime import datetime
@@ -97,15 +98,20 @@ def inject_translator():
 
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, "grades.xlsx")
+CLASS_TEACHERS_PATH = os.path.join(BASE_DIR, "class_teachers.json")
 
 # ── Student photos (stored as static/photos/{StudentID}.<ext>) ────────────────
+PHOTOS_ENABLED     = False
 PHOTOS_DIR         = os.path.join(BASE_DIR, "static", "photos")
 ALLOWED_PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 os.makedirs(PHOTOS_DIR, exist_ok=True)
+app.jinja_env.globals["photos_enabled"] = PHOTOS_ENABLED
 
 
 def _photo_path_for(student_id: str) -> str | None:
     """Return the existing photo file path for a StudentID, or None if none exists."""
+    if not PHOTOS_ENABLED:
+        return None
     student_id = str(student_id).strip()
     if not student_id or student_id == "nan":
         return None
@@ -124,12 +130,66 @@ def get_student_photo_url(student_id: str) -> str | None:
     return url_for("static", filename=f"photos/{os.path.basename(path)}")
 
 
+def load_class_teachers() -> dict:
+    """Load class-teacher assignments without touching the Excel data files."""
+    if not os.path.exists(CLASS_TEACHERS_PATH):
+        return {"en": {}, "cn": {}}
+    try:
+        with open(CLASS_TEACHERS_PATH, "r", encoding="utf-8") as handle:
+            saved = json.load(handle)
+        if not isinstance(saved, dict):
+            raise ValueError("Expected a JSON object.")
+        return {
+            "en": dict(saved.get("en") or {}),
+            "cn": dict(saved.get("cn") or {}),
+        }
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        raise OSError(f"Cannot read class teacher assignments: {exc}")
+
+
+def get_class_teacher(dept: str, class_label: str) -> str:
+    """Return the assigned teacher name for a class."""
+    assignments = load_class_teachers()
+    return str(assignments.get(dept, {}).get(str(class_label).strip(), "")).strip()
+
+
+def save_class_teacher(dept: str, class_label: str, teacher_name: str) -> None:
+    """Create, update, or clear one class-teacher assignment atomically."""
+    if dept not in ("en", "cn"):
+        raise ValueError("Department must be English or Chinese.")
+    class_label = str(class_label).strip()
+    if not class_label:
+        raise ValueError("Class is required.")
+
+    assignments = load_class_teachers()
+    teacher_name = str(teacher_name).strip()
+    if teacher_name:
+        assignments[dept][class_label] = teacher_name
+    else:
+        assignments[dept].pop(class_label, None)
+
+    temporary_path = CLASS_TEACHERS_PATH + ".tmp"
+    try:
+        with open(temporary_path, "w", encoding="utf-8") as handle:
+            json.dump(assignments, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        os.replace(temporary_path, CLASS_TEACHERS_PATH)
+    except OSError as exc:
+        try:
+            os.remove(temporary_path)
+        except OSError:
+            pass
+        raise OSError(f"Cannot save class teacher assignments: {exc}")
+
+
 def save_student_photo(student_id: str, file_storage) -> bool:
     """
     Save an uploaded photo for a StudentID, replacing any previous one.
     Returns True on success, False if the file was rejected (missing/bad extension).
     Filename is derived solely from the trusted StudentID, never from user input.
     """
+    if not PHOTOS_ENABLED:
+        return False
     student_id = str(student_id).strip()
     if not student_id or not file_storage or not file_storage.filename:
         return False
@@ -143,6 +203,8 @@ def save_student_photo(student_id: str, file_storage) -> bool:
 
 def delete_student_photo(student_id: str) -> None:
     """Remove any stored photo file for a StudentID (no-op if none exists)."""
+    if not PHOTOS_ENABLED:
+        return
     for path in glob.glob(os.path.join(PHOTOS_DIR, secure_filename(str(student_id).strip()) + ".*")):
         try:
             os.remove(path)
@@ -152,6 +214,8 @@ def delete_student_photo(student_id: str) -> None:
 
 def rename_student_photo(old_id: str, new_id: str) -> None:
     """Move a student's photo file to match a new StudentID, if one exists."""
+    if not PHOTOS_ENABLED:
+        return
     old_path = _photo_path_for(old_id)
     if old_path is None:
         return
@@ -1003,6 +1067,7 @@ def report():
         current_academic_year = current_year,
         report_generated = report_generated_date(EXCEL_PATH),
         student_photo_url = get_student_photo_url(student_info.get("StudentID", "")),
+        class_teacher = get_class_teacher("en", report_class),
     )
 
 
@@ -1065,6 +1130,72 @@ def teacher_logout():
 
 
 # ── HOD: Score approval ─────────────────────────────────────────────────────
+
+@app.route("/hod/class-teachers", methods=["GET", "POST"])
+def hod_class_teachers():
+    """Let an HOD assign one teacher to each English or Chinese class."""
+    guard = _hod_required()
+    if guard:
+        return guard
+
+    try:
+        en_students_df, _ = load_sheets()
+        cn_students_df, _ = load_cn_sheets()
+        en_teachers_df = load_teachers()
+        cn_teachers_df = load_cn_teachers()
+        assignments = load_class_teachers()
+    except (FileNotFoundError, OSError) as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("hod_review"))
+
+    departments = {
+        "en": {
+            "label": "English Department",
+            "classes": get_class_labels(en_students_df),
+            "teachers": sorted(
+                name for name in en_teachers_df.get("Username", pd.Series(dtype=str))
+                .fillna("").astype(str).str.strip().tolist() if name
+            ),
+        },
+        "cn": {
+            "label": "Chinese Department",
+            "classes": get_class_labels(
+                cn_students_df.rename(
+                    columns={"Class": "ClassLabel"}
+                )
+            ),
+            "teachers": sorted(
+                name for name in cn_teachers_df.get("Username", pd.Series(dtype=str))
+                .fillna("").astype(str).str.strip().tolist() if name
+            ),
+        },
+    }
+
+    if request.method == "POST":
+        dept = request.form.get("dept", "").strip()
+        class_label = request.form.get("class_label", "").strip()
+        teacher_name = request.form.get("teacher_name", "").strip()
+        if dept not in departments or class_label not in departments[dept]["classes"]:
+            flash("Invalid department or class.", "error")
+            return redirect(url_for("hod_class_teachers"))
+        if teacher_name and teacher_name not in departments[dept]["teachers"]:
+            flash("Invalid teacher selection.", "error")
+            return redirect(url_for("hod_class_teachers"))
+        try:
+            save_class_teacher(dept, class_label, teacher_name)
+        except (OSError, ValueError) as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("hod_class_teachers"))
+        action = f"assigned to {class_label}" if teacher_name else f"cleared from {class_label}"
+        flash(f'Class teacher {action}: {teacher_name or "No teacher assigned"}.', "success")
+        return redirect(url_for("hod_class_teachers"))
+
+    return render_template(
+        "hod_class_teachers.html",
+        departments=departments,
+        assignments=assignments,
+    )
+
 
 @app.route("/hod/review", methods=["GET", "POST"])
 def hod_review():
@@ -1299,6 +1430,7 @@ def hod_student_preview(student_id):
         default_term     = get_latest_released_term(all_terms, valid_terms),
         preview_mode     = True,
         hod_preview      = True,
+        class_teacher    = get_class_teacher("en", student_info.get("ClassLabel", "")),
     )
 
 
@@ -2116,6 +2248,7 @@ def admin_student_preview(student_id):
         valid_terms   = valid_terms,
         default_term  = get_latest_released_term(all_terms, valid_terms),
         preview_mode  = True,
+        class_teacher = get_class_teacher("en", student_info.get("ClassLabel", "")),
     )
 
 
@@ -2473,6 +2606,7 @@ def cn_report():
         default_term  = get_latest_released_term(all_terms, CN_VALID_TERMS),
         report_generated = report_generated_date(CN_EXCEL_PATH),
         student_photo_url = get_student_photo_url(student_info.get("No", "")),
+        class_teacher = get_class_teacher("cn", student_info.get("Class", "")),
     )
 
 

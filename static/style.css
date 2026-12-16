@@ -747,6 +747,22 @@ body {
   margin-top: 1.5rem;
 }
 
+.class-teacher-name {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.class-teacher-assignment-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(220px, 2fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.class-teacher-assignment-row:last-child { border-bottom: 0; }
+
 /* Print / logout row */
 .report-print-row {
   display: flex;
@@ -2268,4 +2284,130 @@ select:focus {
 
 @media print {
   .cn-grade-scale { break-inside: avoid; }
+}
+
+/* Compact A4 report output: one complete report per page. */
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  html, body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+
+  .main-content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .report-card {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-header {
+    gap: 1rem;
+    margin-bottom: .4rem;
+  }
+
+  .report-header-logo {
+    height: 54px !important;
+    max-height: 54px;
+  }
+
+  .report-school-name { font-size: 1.45rem; }
+  .report-school-sub { font-size: .7rem; }
+
+  .report-divider {
+    margin: .35rem 0;
+  }
+
+  .report-meta-row {
+    gap: .8rem;
+    margin: .45rem 0;
+  }
+
+  .report-meta { gap: 1rem; }
+  .meta-label { font-size: .58rem; }
+  .meta-value { font-size: .8rem; }
+
+  .term-card-header {
+    margin-bottom: .5rem;
+    padding-bottom: .4rem;
+  }
+
+  .term-card-title { font-size: 1.1rem; }
+  .term-card-sub { font-size: .7rem; }
+
+  .term-status-badge {
+    padding: .25rem .75rem;
+    font-size: .7rem;
+  }
+
+  .score-table {
+    margin-bottom: .4rem;
+    font-size: .72rem;
+  }
+
+  .score-table th,
+  .term-detail-table th {
+    padding: .3rem .55rem;
+    font-size: .68rem;
+  }
+
+  .score-table td,
+  .term-detail-final-row td {
+    padding: .28rem .55rem;
+  }
+
+  .grade-badge {
+    font-size: .68rem;
+    padding: .05rem 0;
+  }
+
+  .term-progress-wrap { margin-bottom: .2rem; }
+  .term-progress-label {
+    margin-bottom: .35rem;
+    font-size: .68rem;
+  }
+
+  .report-signature-area {
+    margin: .45rem 0;
+    padding-top: .35rem;
+  }
+
+  .signature-line { margin-top: .65rem; }
+  .signature-block { font-size: .68rem; }
+
+  .report-accreditation {
+    gap: .2rem;
+    margin-top: .35rem;
+    padding-top: .3rem;
+  }
+
+  .accreditation-label { font-size: .58rem; }
+  .accreditation-logos { gap: 1rem; }
+
+  .accreditation-logo {
+    max-height: 46px !important;
+    max-width: 105px;
+  }
+
+  .cn-grade-scale { display: none; }
+  .cn-report-footer-date {
+    margin: .25rem 0;
+    font-size: .68rem;
+  }
 }

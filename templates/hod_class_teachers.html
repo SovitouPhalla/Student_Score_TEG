@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block title %}Assign Class Teachers{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  <div class="admin-header">
+    <div>
+      <h1 class="admin-title">Class Teacher Assignments</h1>
+      <p class="admin-subtitle">
+        Choose the teacher shown on each class's printed report card.
+      </p>
+    </div>
+    <a href="{{ url_for('hod_review') }}" class="btn btn-outline btn-sm">
+      ← Back to HOD Review
+    </a>
+  </div>
+
+  {% for dept, data in departments.items() %}
+  <div class="admin-card">
+    <div class="card-header">
+      <h2>{{ data.label }}</h2>
+    </div>
+    {% for class_label in data.classes %}
+    <form method="POST" action="{{ url_for('hod_class_teachers') }}"
+          class="class-teacher-assignment-row">
+      <input type="hidden" name="dept" value="{{ dept }}" />
+      <input type="hidden" name="class_label" value="{{ class_label }}" />
+      <strong><span class="class-tag">{{ class_label }}</span></strong>
+      <select name="teacher_name" aria-label="Class teacher for {{ class_label }}">
+        <option value="">— No teacher assigned —</option>
+        {% for teacher in data.teachers %}
+        <option value="{{ teacher }}"
+                {{ 'selected' if assignments[dept].get(class_label) == teacher }}>
+          {{ teacher }}
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Save</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

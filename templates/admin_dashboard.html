@@ -79,13 +79,15 @@
                  value="{{ edit_student['ParentPassword'] }}"
                  required />
         </div>
-        <div class="form-group">
-          <label>Photo (optional)</label>
-          {% if edit_student['_photo_url'] %}
-            <img src="{{ edit_student['_photo_url'] }}" alt="" class="admin-photo-preview" />
-          {% endif %}
-          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
-        </div>
+        {% if photos_enabled %}
+          <div class="form-group">
+            <label>Photo (optional)</label>
+            {% if edit_student['_photo_url'] %}
+              <img src="{{ edit_student['_photo_url'] }}" alt="" class="admin-photo-preview" />
+            {% endif %}
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
+          </div>
+        {% endif %}
       </div>
       <div class="btn-row">
         <button type="submit" class="btn btn-primary">Save Changes</button>
@@ -132,7 +134,7 @@
         <thead>
           <tr>
             <th>#</th>
-            <th>Photo</th>
+            {% if photos_enabled %}<th>Photo</th>{% endif %}
             <th>{{ 'No. in List' if dept == 'cn' else 'Student ID' }}</th>
             <th>Name</th>
             <th>Class</th>
@@ -145,13 +147,15 @@
           <tr {% if edit_student and edit_student['_row_idx'] == s['_row_idx'] %}
               class="row-editing"{% endif %}>
             <td class="admin-row-num">{{ loop.index }}</td>
-            <td class="admin-photo-cell">
-              {% if s['_photo_url'] %}
-                <img src="{{ s['_photo_url'] }}" alt="" class="admin-photo-thumb" />
-              {% else %}
-                <span class="admin-photo-placeholder">👤</span>
-              {% endif %}
-            </td>
+            {% if photos_enabled %}
+              <td class="admin-photo-cell">
+                {% if s['_photo_url'] %}
+                  <img src="{{ s['_photo_url'] }}" alt="" class="admin-photo-thumb" />
+                {% else %}
+                  <span class="admin-photo-placeholder">👤</span>
+                {% endif %}
+              </td>
+            {% endif %}
             <td class="admin-id-cell">
               {% if s['StudentID'] %}
                 <code>{{ s['StudentID'] }}</code>
@@ -227,10 +231,12 @@
                  placeholder="e.g. 847293"
                  required />
         </div>
-        <div class="form-group">
-          <label>Photo (optional)</label>
-          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
-        </div>
+        {% if photos_enabled %}
+          <div class="form-group">
+            <label>Photo (optional)</label>
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
+          </div>
+        {% endif %}
       </div>
       <div class="btn-row">
         <button type="submit" class="btn btn-primary">Add Student</button>
