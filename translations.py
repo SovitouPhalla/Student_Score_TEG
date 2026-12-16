@@ -142,7 +142,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "No term data has been released yet. Check back after your first term results.",
 
         # ── Signature area ────────────────────────────────────────────────────
-        "Class Teacher":                 "Class Teacher",
+        "Class Advisor":                 "Class Advisor",
         "Principal":                     "Principal",
         "Parent / Guardian":             "Parent / Guardian",
 
@@ -279,7 +279,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
             "សូមត្រឡប់មកវិញបន្ទាប់ពីលទ្ធផលវគ្គទី ១",
 
         # ── Signature area ────────────────────────────────────────────────────
-        "Class Teacher":                 "គ្រូប្រចាំថ្នាក់",
+        "Class Advisor":                 "អ្នកប្រឹក្សា",
         "Principal":                     "នាយក",
         "Parent / Guardian":             "មាតា-បិតា / អ្នកអាណាព្យាបាល",
 

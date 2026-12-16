@@ -150,7 +150,46 @@ def load_class_teachers() -> dict:
 def get_class_teacher(dept: str, class_label: str) -> str:
     """Return the assigned teacher name for a class."""
     assignments = load_class_teachers()
-    return str(assignments.get(dept, {}).get(str(class_label).strip(), "")).strip()
+    class_label = str(class_label).strip()
+    department_assignments = assignments.get(dept, {})
+    exact = str(department_assignments.get(class_label, "")).strip()
+    if exact:
+        return format_class_teacher_name(exact)
+
+    target_parts = _class_assignment_parts(class_label)
+    if target_parts:
+        matches = [
+            str(teacher).strip()
+            for assigned_class, teacher in department_assignments.items()
+            if _class_assignment_parts(assigned_class) == target_parts
+            and str(teacher).strip()
+        ]
+        if len(set(matches)) == 1 and len(matches) == 1:
+            return format_class_teacher_name(matches[0])
+    return ""
+
+
+def format_class_teacher_name(teacher_name: str) -> str:
+    """Apply report-only titles without changing login usernames."""
+    teacher_name = str(teacher_name).strip()
+    if teacher_name == "Rayje Lynn M. Felicano":
+        return "Senior Vice President Rayje Lynn M. Felicano"
+    return teacher_name
+
+
+def _class_assignment_parts(class_label: str) -> tuple[str, str] | None:
+    """Normalize current and historical labels enough to link unambiguous classes."""
+    normalized = str(class_label).strip().lower()
+    session_match = re.search(r"\b(morning|afternoon|evening)\b", normalized)
+    if not session_match:
+        return None
+    session_name = session_match.group(1)
+    level_match = re.search(r"\b(?:level\s*|l)(\d+)\b", normalized)
+    if level_match:
+        return f"level-{level_match.group(1)}", session_name
+    if "ielts" in normalized:
+        return "ielts", session_name
+    return None
 
 
 def available_class_teachers(teachers_df: pd.DataFrame, dept: str) -> list[str]:
