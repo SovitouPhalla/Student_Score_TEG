@@ -153,6 +153,25 @@ def get_class_teacher(dept: str, class_label: str) -> str:
     return str(assignments.get(dept, {}).get(str(class_label).strip(), "")).strip()
 
 
+def available_class_teachers(teachers_df: pd.DataFrame, dept: str) -> list[str]:
+    """Return teacher names that can be assigned to a class."""
+    names = (
+        teachers_df.get("Username", pd.Series(dtype=str))
+        .fillna("")
+        .astype(str)
+        .str.strip()
+    )
+    excluded = INACTIVE_EN_CLASS_TEACHERS if dept == "en" else set()
+    available = {
+        EN_CLASS_TEACHER_DISPLAY_NAMES.get(name, name)
+        for name in names.tolist()
+        if name and name not in excluded
+    }
+    if dept == "en":
+        available.update(EN_ADDITIONAL_CLASS_TEACHERS)
+    return sorted(available)
+
+
 def save_class_teacher(dept: str, class_label: str, teacher_name: str) -> None:
     """Create, update, or clear one class-teacher assignment atomically."""
     if dept not in ("en", "cn"):
@@ -272,6 +291,18 @@ app.jinja_env.globals["en_letter_grade"] = en_letter_grade
 # ── Chinese Department constants ──────────────────────────────────────────────
 CN_EXCEL_PATH    = os.path.join(BASE_DIR, "chinese_grades.xlsx")
 CN_SCORE_COLS    = ["Behavior", "CP", "Homework", "Quiz", "MidTerm", "FinalTest"]
+INACTIVE_EN_CLASS_TEACHERS = {"Teacher Jenne", "Teacher Norak"}
+EN_CLASS_TEACHER_DISPLAY_NAMES = {
+    "Teacher Red": "Rayje Lynn M. Felicano",
+    "Teacher Ruby": "Ruby Arquillano",
+    "Teacher Ann": "Joyce Ann F. Masbate",
+    "Teacher Vitou": "Phalla Sovitou",
+    "Teacher Chamroeun": "Sea Sokchamroeun",
+    "Teacher Neth": "Nem Sreyneth",
+    "Teacher Chea Vitou": "Chea Vitou",
+    "Teacher Vitou Chea": "Chea Vitou",
+}
+EN_ADDITIONAL_CLASS_TEACHERS = {"Visal Phumint"}
 CN_SCORE_WEIGHTS = {
     "Behavior":  0.05,
     "CP":        0.05,
@@ -1152,10 +1183,7 @@ def hod_class_teachers():
         "en": {
             "label": "English Department",
             "classes": get_class_labels(en_students_df),
-            "teachers": sorted(
-                name for name in en_teachers_df.get("Username", pd.Series(dtype=str))
-                .fillna("").astype(str).str.strip().tolist() if name
-            ),
+            "teachers": available_class_teachers(en_teachers_df, "en"),
         },
         "cn": {
             "label": "Chinese Department",
@@ -1164,10 +1192,7 @@ def hod_class_teachers():
                     columns={"Class": "ClassLabel"}
                 )
             ),
-            "teachers": sorted(
-                name for name in cn_teachers_df.get("Username", pd.Series(dtype=str))
-                .fillna("").astype(str).str.strip().tolist() if name
-            ),
+            "teachers": available_class_teachers(cn_teachers_df, "cn"),
         },
     }
 
