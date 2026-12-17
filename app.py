@@ -369,6 +369,7 @@ def valid_terms_for_class(class_label: str, dept: str = "en") -> tuple:
         "l1 afternoon",
         "l6 evening",
         "l9 afternoon",
+        "level 9 term 5 afternoon",
         "l2 morning",
     }:
         return tuple(range(1, 6))
