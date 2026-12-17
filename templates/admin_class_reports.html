@@ -102,7 +102,7 @@
         <td><strong>Grade</strong></td>
         <td></td>
         <td class="status-cell {{ 'status-pass-cell' if report.status in ('PASSED', 'PASS') else 'status-fail-cell' }} td-ctr">
-          {{ report.status }} ({{ report.letter_grade }})
+          {{ report.status }} (<span class="grade-letter">{{ report.letter_grade }}</span>)
         </td>
       </tr>
     </tfoot>
@@ -122,14 +122,14 @@
   <div class="report-signature-area">
     {% if dept == 'en' %}
     <div class="signature-block">
-      <p class="class-teacher-name">Rayje Lynn M. Felicano</p>
       <div class="signature-line"></div>
+      <p class="class-teacher-name">Rayje Lynn M. Felicano</p>
       <p>English Department Head</p>
     </div>
     {% endif %}
     <div class="signature-block">
-      {% if class_teacher %}<p class="class-teacher-name">{{ class_teacher }}</p>{% endif %}
       <div class="signature-line"></div>
+      {% if class_teacher %}<p class="class-teacher-name">{{ class_teacher }}</p>{% endif %}
       <p>Class Advisor</p>
     </div>
   </div>

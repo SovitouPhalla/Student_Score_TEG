@@ -634,14 +634,14 @@ body {
 .score-table th {
   background: var(--navy);
   color: #fff;
-  padding: .55rem .9rem;
+  padding: .396rem .9rem;
   text-align: left;
   font-size: .8rem;
   letter-spacing: .05em;
 }
 
 .score-table td {
-  padding: .5rem .9rem;
+  padding: .36rem .9rem;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -744,7 +744,7 @@ body {
 .signature-line {
   border-top: 1px solid var(--navy);
   margin-bottom: .4rem;
-  margin-top: 1.5rem;
+  margin-top: 2.5rem;
 }
 
 .class-teacher-name {
@@ -980,6 +980,13 @@ select:focus {
 
 .status-pass-cell { color: var(--green); background: #f0fdf4; }
 .status-fail-cell { color: var(--red);   background: #fef2f2; }
+
+.grade-letter {
+  display: inline-block;
+  font-size: 1.5em;
+  line-height: 1;
+  vertical-align: -0.08em;
+}
 
 /* ════════════════════════════════════════════════════════════
    YEAR-TO-DATE SECTION
@@ -2411,22 +2418,22 @@ select:focus {
   }
 
   .term-single-view:not([style*="display:none"]) > .score-table tbody tr {
-    height: 4rem;
+    height: 2.88rem;
   }
 
   .score-table th,
   .term-detail-table th {
-    padding: .62rem .85rem;
+    padding: .446rem .85rem;
     font-size: .86rem;
   }
 
   .score-table td,
   .term-detail-final-row td {
-    padding: .66rem .85rem;
+    padding: .475rem .85rem;
   }
 
   .score-table tbody tr {
-    height: 2.5rem;
+    height: 2rem;
   }
 
   .grade-badge {
@@ -2446,7 +2453,7 @@ select:focus {
     gap: 3rem;
   }
 
-  .signature-line { margin-top: 1rem; }
+  .signature-line { margin-top: 2.5rem; }
   .signature-block { font-size: .82rem; }
 
   .report-accreditation {
@@ -2483,7 +2490,7 @@ select:focus {
   }
 
   .class-report-page > .score-table tbody tr {
-    height: 4rem;
+    height: 2.88rem;
   }
 
   .class-report-page:last-child {
