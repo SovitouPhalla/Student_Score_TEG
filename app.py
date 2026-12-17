@@ -332,7 +332,7 @@ EN_CLASS_TEACHER_DISPLAY_NAMES = {
     "Teacher Ann": "Joyce Ann F. Masbate",
     "Teacher Vitou": "Phalla Sovitou",
     "Teacher Chamroeun": "Sea Sokchamroeun",
-    "Teacher Neth": "Nem Sreyneth",
+    "Teacher Neth": "Yem Sreyneth",
     "Teacher Chea Vitou": "Chea Vitou",
     "Teacher Vitou Chea": "Chea Vitou",
     "Teacher Phumint": "Visal Phumint",
