@@ -710,7 +710,8 @@ def calc_final(row: pd.Series) -> float:
 
 def get_class_labels(students_df: pd.DataFrame) -> list:
     """Return a sorted list of unique ClassLabel strings."""
-    labels = students_df["ClassLabel"].dropna().astype(str).unique().tolist()
+    labels = students_df["ClassLabel"].dropna().astype(str).str.strip()
+    labels = labels[labels != ""].unique().tolist()
     return sorted(labels)
 
 
@@ -719,7 +720,10 @@ def get_students_by_class(students_df: pd.DataFrame, class_label: str) -> list:
     Return a list of {StudentID, Name} dicts for a given ClassLabel.
     ClassLabel comparison is always string-based (safe with parens like 'L6T2(2)').
     """
-    mask = students_df["ClassLabel"].astype(str) == str(class_label)
+    mask = (
+        students_df["ClassLabel"].astype(str).str.strip()
+        == str(class_label).strip()
+    )
     columns = ["StudentID", "Name"]
     if "AcademicYear" in students_df.columns:
         columns.append("AcademicYear")
