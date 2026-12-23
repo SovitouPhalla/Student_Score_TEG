@@ -1274,7 +1274,18 @@ def hod_review():
     if guard:
         return guard
 
-    approval_df = load_approval()
+    dept = session.get("teacher_dept", "en")
+    approval_enabled = dept == "en"
+    approval_df = load_approval() if approval_enabled else None
+
+    if request.method == "POST" and not approval_enabled:
+        flash(
+            "Chinese Department scores are available to parents immediately "
+            "after teachers save them; approval is only required for the "
+            "English Department.",
+            "info",
+        )
+        return redirect(url_for("hod_review"))
 
     # ── Handle actions ──────────────────────────────────────────────────────────
     if request.method == "POST":
@@ -1285,7 +1296,7 @@ def hod_review():
 
         try:
             term = int(term_raw)
-            if term not in valid_terms_for_class(class_label):
+            if term not in valid_terms_for_class(class_label, dept):
                 raise ValueError
         except (ValueError, TypeError):
             flash("Invalid term value.", "error")
@@ -1393,16 +1404,22 @@ def hod_review():
 
     # ── Build data for template ────────────────────────────────────────────────
     try:
-        students_df, grades_df = load_sheets()
+        if approval_enabled:
+            students_df, grades_df = load_sheets()
+        else:
+            students_df, grades_df, class_labels = _load_for_update(
+                dept, prefer_english_names=True
+            )
     except (FileNotFoundError, OSError) as exc:
         flash(str(exc), "error")
-        return redirect(url_for("teacher_login"))
+        return redirect(url_for("teacher_login", dept=dept))
 
-    class_labels = get_class_labels(students_df)
+    if approval_enabled:
+        class_labels = get_class_labels(students_df)
     sel_class    = request.args.get("class_label", "").strip()
     try:
         sel_term = int(request.args.get("term", "1"))
-        if sel_term not in valid_terms_for_class(sel_class):
+        if sel_term not in valid_terms_for_class(sel_class, dept):
             sel_term = 1
     except (ValueError, TypeError):
         sel_term = 1
@@ -1412,14 +1429,36 @@ def hod_review():
         for s in get_students_by_class(students_df, sel_class):
             sid          = str(s.get("StudentID", "")).strip()
             academic_year = str(s.get("AcademicYear") or CURRENT_ACADEMIC_YEAR)
-            grade_row    = get_student_term(grades_df, sid, sel_term, academic_year) if sid else None
-            approval_row = get_approval_row(approval_df, sid, sel_term, academic_year) if sid else None
+            if approval_enabled:
+                grade_row = (
+                    get_student_term(grades_df, sid, sel_term, academic_year)
+                    if sid else None
+                )
+                approval_row = (
+                    get_approval_row(approval_df, sid, sel_term, academic_year)
+                    if sid else None
+                )
+                status = (
+                    term_review_status(
+                        approval_df, sid, sel_term, academic_year
+                    )
+                    if sid else "pending"
+                )
+            else:
+                grade_row = cn_get_term(grades_df, sid, sel_term) if sid else None
+                approval_row = None
+                if grade_row is not None:
+                    grade_row = {
+                        **grade_row,
+                        "FinalReport": grade_row.get("TotalGrade", ""),
+                    }
+                status = "available" if grade_row is not None else "pending"
             student_rows.append({
                 "student_id": sid,
                 "name":       s.get("Name", ""),
                 "academic_year": academic_year,
                 "grades":     grade_row,
-                "status":     term_review_status(approval_df, sid, sel_term, academic_year) if sid else "pending",
+                "status":     status,
                 "note":       approval_row["RequestNote"] if approval_row else "",
             })
 
@@ -1435,8 +1474,31 @@ def hod_review():
         sel_class      = sel_class,
         sel_term       = sel_term,
         student_rows   = student_rows,
-        valid_terms    = valid_terms_for_class(sel_class),
-        score_cols     = SCORE_COLS,
+        valid_terms    = valid_terms_for_class(sel_class, dept),
+        score_cols     = CN_SCORE_COLS if not approval_enabled else SCORE_COLS,
+        score_weights  = (
+            CN_SCORE_WEIGHTS if not approval_enabled else SCORE_WEIGHTS
+        ),
+        score_labels   = (
+            {
+                "Behavior": "Behaviour",
+                "CP": "Class Part.",
+                "Homework": "Homework",
+                "Quiz": "Quiz",
+                "MidTerm": "Mid-Term",
+                "FinalTest": "Final Test",
+            }
+            if not approval_enabled
+            else {
+                "Conduct": "Conduct",
+                "CP": "Class Part.",
+                "HW_ASS": "HW & Assign.",
+                "QUIZ": "Quiz",
+                "MidTerm": "Mid-Term",
+                "Final": "Final Exam",
+            }
+        ),
+        approval_enabled = approval_enabled,
         approved_count = approved_count,
         changes_count  = changes_count,
         pending_count  = pending_count,
@@ -1455,6 +1517,51 @@ def hod_student_preview(student_id):
     guard = _hod_required()
     if guard:
         return guard
+
+    dept = session.get("teacher_dept", "en")
+    if dept == "cn":
+        try:
+            students_df, grades_df = load_cn_sheets()
+        except OSError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("hod_review"))
+
+        student_info = cn_get_student_by_no(students_df, student_id)
+        if student_info is None:
+            flash(f'Student "{student_id}" not found.', "error")
+            return redirect(url_for("hod_review"))
+
+        all_terms = cn_get_all_terms(grades_df, student_id)
+        completed = [
+            row for row in all_terms.values()
+            if row is not None
+            and str(row.get("Status", "")).strip().upper() not in ("WF", "AU")
+        ]
+        ytd_avg = (
+            round(
+                sum(float(row["TotalGrade"]) for row in completed)
+                / len(completed),
+                2,
+            )
+            if completed else None
+        )
+        return render_template(
+            "report_chinese.html",
+            student=student_info,
+            all_terms=all_terms,
+            score_cols=CN_SCORE_COLS,
+            score_weights=CN_SCORE_WEIGHTS,
+            ytd_avg=ytd_avg,
+            ytd_passed=(
+                ytd_avg is not None and ytd_avg >= CN_PASS_THRESHOLD
+            ),
+            threshold=CN_PASS_THRESHOLD,
+            valid_terms=CN_VALID_TERMS,
+            default_term=get_latest_released_term(all_terms, CN_VALID_TERMS),
+            report_generated=report_generated_date(CN_EXCEL_PATH),
+            student_photo_url=get_student_photo_url(student_id),
+            class_teacher=get_class_teacher("cn", student_info.get("Class", "")),
+        )
 
     try:
         students_df, grades_df = load_sheets()

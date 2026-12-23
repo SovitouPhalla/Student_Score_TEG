@@ -9,8 +9,13 @@
     <div>
       <h1 class="admin-title">HOD Review Dashboard</h1>
       <p class="admin-subtitle">
-        Review each student's term scores, then approve or request changes individually.
-        Scores are hidden from parents until explicitly approved here.
+        {% if approval_enabled %}
+          Review each student's term scores, then approve or request changes individually.
+          Scores are hidden from parents until explicitly approved here.
+        {% else %}
+          Review Chinese Department scores and open student reports. Chinese scores
+          are available to parents after teachers save them.
+        {% endif %}
       </p>
     </div>
     <div class="btn-row">
@@ -116,6 +121,7 @@
       <input type="hidden" name="action"      value="batch_approve" />
 
       <!-- Batch action bar -->
+      {% if approval_enabled %}
       <div class="apv-batch-bar">
         <label class="apv-check-all-label">
           <input type="checkbox" id="check-all" onchange="toggleAll(this)" />
@@ -127,6 +133,7 @@
           (<span id="selected-count">0</span>)
         </button>
       </div>
+      {% endif %}
 
       <!-- Scores table -->
       <div class="admin-table-wrap">
@@ -135,12 +142,12 @@
             <tr>
               <th class="apv-chk-col"></th>
               <th class="apv-name-col">Student</th>
-              <th class="apv-score-col">Conduct<br><span class="apv-wt">5%</span></th>
-              <th class="apv-score-col">Class Part.<br><span class="apv-wt">5%</span></th>
-              <th class="apv-score-col">HW &amp; Assign.<br><span class="apv-wt">15%</span></th>
-              <th class="apv-score-col">Quiz<br><span class="apv-wt">15%</span></th>
-              <th class="apv-score-col">Mid-Term<br><span class="apv-wt">25%</span></th>
-              <th class="apv-score-col">Final Exam<br><span class="apv-wt">35%</span></th>
+              {% for col in score_cols %}
+              <th class="apv-score-col">
+                {{ score_labels[col] }}<br>
+                <span class="apv-wt">{{ (score_weights[col] * 100) | int }}%</span>
+              </th>
+              {% endfor %}
               <th class="apv-final-col">Final Report</th>
               <th class="apv-status-col">Status</th>
               <th class="apv-actions-col">Actions</th>
@@ -157,7 +164,7 @@
 
               <!-- Checkbox (only if grades exist) -->
               <td class="apv-chk-col">
-                {% if row.grades and row.status != 'approved' %}
+                {% if approval_enabled and row.grades and row.status != 'approved' %}
                 <input type="checkbox" name="student_ids" value="{{ row.student_id }}"
                        class="row-check" onchange="updateCount()" />
                 {% endif %}
@@ -191,7 +198,9 @@
 
               <!-- Status badge -->
               <td class="apv-status-col">
-                {% if row.status == 'approved' %}
+                {% if not approval_enabled and row.grades %}
+                  <span class="apv-badge apv-badge-approved">✔ Available</span>
+                {% elif row.status == 'approved' %}
                   <span class="apv-badge apv-badge-approved">✔ Approved</span>
                 {% elif row.status == 'changes_requested' %}
                   <span class="apv-badge apv-badge-changes">⚠ Changes Req.</span>
@@ -210,7 +219,7 @@
 
               <!-- Actions -->
               <td class="apv-actions-col">
-                {% if row.grades %}
+                {% if approval_enabled and row.grades %}
 
                   <!-- Approve (non-approved only) -->
                   {% if row.status != 'approved' %}
@@ -301,8 +310,13 @@
   </div><!-- .admin-card -->
 
   <p class="apv-footer-note">
-    Approvals are per-student, per-term. Revoking hides scores from parents immediately.
-    "View" opens a preview of exactly what the student report will look like once approved.
+    {% if approval_enabled %}
+      Approvals are per-student, per-term. Revoking hides scores from parents immediately.
+      "View" opens a preview of exactly what the student report will look like once approved.
+    {% else %}
+      Chinese Department scores do not require approval. "View" opens the student's
+      current report.
+    {% endif %}
   </p>
 
   {% endif %}<!-- /sel_class -->

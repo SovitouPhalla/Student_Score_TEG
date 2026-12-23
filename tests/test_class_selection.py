@@ -116,6 +116,59 @@ class ClassSelectionTests(unittest.TestCase):
             "cn", prefer_english_names=True
         )
 
+    def test_chinese_hod_review_loads_chinese_classes(self):
+        students = pd.DataFrame([
+            {
+                "StudentID": "S-001",
+                "Name": "English Student",
+                "ClassLabel": "Level 1 Monday",
+                "AcademicYear": app.CURRENT_ACADEMIC_YEAR,
+            }
+        ])
+        grades = pd.DataFrame([
+            {
+                "No": "S-001",
+                "Term": 1,
+                "Behavior": 90,
+                "CP": 90,
+                "Homework": 90,
+                "Quiz": 90,
+                "MidTerm": 90,
+                "FinalTest": 90,
+                "TotalGrade": 90,
+                "Status": "Pass",
+            }
+        ])
+
+        with patch.object(
+            app,
+            "_load_for_update",
+            return_value=(students, grades, ["Level 1 Monday"]),
+        ) as load_for_update:
+            client = app.app.test_client()
+            with client.session_transaction() as session:
+                session["teacher_user"] = "Lim Muykim"
+                session["teacher_dept"] = "cn"
+                session["is_hod"] = True
+
+            response = client.get(
+                "/hod/review",
+                query_string={
+                    "class_label": "Level 1 Monday",
+                    "term": "1",
+                },
+            )
+
+        body = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Level 1 Monday", body)
+        self.assertIn("English Student", body)
+        self.assertIn("Available", body)
+        self.assertNotIn("Approve Selected", body)
+        load_for_update.assert_called_once_with(
+            "cn", prefer_english_names=True
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
