@@ -68,6 +68,54 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertIn("Test Student", body)
         self.assertIn('name="student_ids" value="S-001"', body)
 
+    def test_chinese_roster_uses_english_names_for_hod_only(self):
+        students = pd.DataFrame([
+            {
+                "No": "S-001",
+                "Name in Chinese": "测试学生",
+                "Name": "English Student",
+                "Class": "Level 1",
+                "Password": "S-001",
+            }
+        ])
+        grades = pd.DataFrame(columns=["No", "Term"])
+
+        with patch.object(
+            app,
+            "load_cn_sheets",
+            return_value=(students, grades),
+        ):
+            teacher_students, _, _ = app._load_for_update("cn")
+            hod_students, _, _ = app._load_for_update(
+                "cn", prefer_english_names=True
+            )
+
+        self.assertEqual(teacher_students.iloc[0]["Name"], "测试学生")
+        self.assertEqual(hod_students.iloc[0]["Name"], "English Student")
+
+    def test_update_route_requests_english_names_for_chinese_hod(self):
+        with patch.object(
+            app,
+            "_load_for_update",
+            return_value=(
+                pd.DataFrame(columns=["StudentID", "Name", "ClassLabel"]),
+                pd.DataFrame(columns=["No", "Term"]),
+                [],
+            ),
+        ) as load_for_update:
+            client = app.app.test_client()
+            with client.session_transaction() as session:
+                session["teacher_user"] = "Lim Muykim"
+                session["teacher_dept"] = "cn"
+                session["is_hod"] = True
+
+            response = client.get("/update")
+
+        self.assertEqual(response.status_code, 200)
+        load_for_update.assert_called_once_with(
+            "cn", prefer_english_names=True
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

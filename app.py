@@ -1532,11 +1532,11 @@ def _render_update(term=None, class_label=None, class_labels=None,
     )
 
 
-def _load_for_update(dept="en"):
+def _load_for_update(dept="en", prefer_english_names=False):
     """
     Load both sheets and build the class metadata needed by the teacher page.
     For CN dept, normalises No->StudentID, Class->ClassLabel and uses the
-    Chinese name for all teacher-facing student displays.
+    Chinese name for regular teachers. HOD sessions may request English names.
     Returns (students_df, grades_df, class_labels)
     or raises FileNotFoundError / OSError.
     """
@@ -1549,7 +1549,10 @@ def _load_for_update(dept="en"):
         chinese_names = (
             students_df["Name in Chinese"].fillna("").astype(str).str.strip()
         )
-        students_df["Name"] = chinese_names.where(chinese_names.ne(""), english_names)
+        if not prefer_english_names:
+            students_df["Name"] = chinese_names.where(
+                chinese_names.ne(""), english_names
+            )
     else:
         students_df, grades_df = load_sheets()
     class_labels = get_class_labels(students_df)
@@ -1618,7 +1621,12 @@ def update():
     vt   = CN_VALID_TERMS   if dept == "cn" else VALID_TERMS
 
     try:
-        students_df, grades_df, class_labels = _load_for_update(dept)
+        students_df, grades_df, class_labels = _load_for_update(
+            dept,
+            prefer_english_names=(
+                dept == "cn" and session.get("is_hod") is True
+            ),
+        )
     except (FileNotFoundError, OSError) as exc:
         return _render_update(error=str(exc), score_cols=sc, score_weights=sw, valid_terms=vt)
 
