@@ -327,7 +327,8 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertIn("Contribution", body)
         self.assertIn("Term 1 Report", body)
         self.assertIn("English Student (测试学生)", body)
-        self.assertIn("4.50", body)
+        self.assertNotIn("4.50", body)
+        self.assertIn("Score: <strong>93%</strong>", body)
         self.assertIn("Lim Muykim", body)
         self.assertIn("Chinese Department Head", body)
         self.assertIn("Class Advisor", body)
@@ -346,6 +347,16 @@ class ClassSelectionTests(unittest.TestCase):
             "signatures/KongFeifan.png",
         )
         self.assertIsNone(app.teacher_signature_filename("Unknown Teacher"))
+
+    def test_report_display_rounds_up_without_changing_source_values(self):
+        self.assertEqual(app.ceiling_contribution(91.5, 0.10), 10)
+        self.assertEqual(app.ceiling_contribution(9.0, 1.0), 9)
+        scores = {"a": 91.5, "b": 87}
+        weights = {"a": 0.10, "b": 0.15}
+        self.assertEqual(
+            app.rounded_contribution_total(scores, ["a", "b"], weights),
+            24,
+        )
 
 
 if __name__ == "__main__":

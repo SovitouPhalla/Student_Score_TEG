@@ -158,7 +158,7 @@
               <td class="cat-name">{{ col_friendly[col] }}</td>
               <td class="td-ctr cat-weight">{{ weight_pct[col] }}</td>
               <td class="td-ctr cat-weight">
-                {{ "%.2f"|format(s * score_weights[col]) }}
+                {{ ceiling_contribution(s, score_weights[col]) }}
               </td>
             </tr>
           {% else %}
@@ -176,7 +176,7 @@
           <td class="td-ctr score-final">100%</td>
           {% if all_terms[t] %}
             <td class="td-ctr score-final">
-              {{ "%.2f"|format(all_terms[t].FinalReport | float) }}
+              {{ rounded_contribution_total(all_terms[t], score_cols, score_weights) }}
             </td>
           {% else %}
             <td class="nyr-cell td-ctr">{{ _('Not Yet Released') }}</td>
@@ -209,7 +209,7 @@
                     background: {{ '#16a34a' if fr >= threshold else '#dc2626' }};"></div>
       </div>
       <p class="term-progress-label">
-        Score: <strong>{{ "%.2f"|format(fr) }}%</strong>
+        Score: <strong>{{ rounded_contribution_total(all_terms[t], score_cols, score_weights) }}%</strong>
         &nbsp;&bull;&nbsp; Passing threshold: {{ threshold | int }}%
       </p>
     {% endif %}

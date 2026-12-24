@@ -92,7 +92,7 @@
         <td class="cat-name">{{ score_labels[col] }}</td>
         <td class="td-ctr cat-weight">{{ (score_weights[col] * 100) | int }}%</td>
         <td class="td-ctr cat-weight">
-          {{ "%.2f"|format((report.grade[col] | float) * score_weights[col]) }}
+          {{ ceiling_contribution(report.grade[col], score_weights[col]) }}
         </td>
       </tr>
       {% endfor %}
@@ -102,9 +102,7 @@
         <td><strong>Final Report Score</strong></td>
         <td class="td-ctr score-final">100%</td>
         <td class="td-ctr score-final">
-          {{ "%.2f"|format(
-            (report.grade.TotalGrade if dept == 'cn' else report.grade.FinalReport) | float
-          ) }}
+          {{ rounded_contribution_total(report.grade, score_cols, score_weights) }}
         </td>
       </tr>
       <tr class="status-row">
@@ -124,7 +122,7 @@
                 background: {{ '#16a34a' if final_score >= threshold else '#dc2626' }};"></div>
   </div>
   <p class="term-progress-label">
-    Score: <strong>{{ "%.2f"|format(final_score) }}%</strong>
+    Score: <strong>{{ rounded_contribution_total(report.grade, score_cols, score_weights) }}%</strong>
     &nbsp;&bull;&nbsp; Passing threshold: {{ threshold | int }}%
   </p>
 

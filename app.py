@@ -34,6 +34,7 @@ import json
 import os
 import re
 from datetime import datetime
+from decimal import Decimal, ROUND_CEILING
 import pandas as pd
 from openpyxl import load_workbook
 from flask import (
@@ -338,6 +339,24 @@ def en_letter_grade(score: float) -> str:
 
 
 app.jinja_env.globals["en_letter_grade"] = en_letter_grade
+
+
+def ceiling_contribution(score, weight) -> int:
+    """Round a weighted contribution upward without binary float artifacts."""
+    contribution = Decimal(str(score)) * Decimal(str(weight))
+    return int(contribution.to_integral_value(rounding=ROUND_CEILING))
+
+
+def rounded_contribution_total(scores, score_columns, weights) -> int:
+    """Sum the individually ceiling-rounded contributions for display."""
+    return sum(
+        ceiling_contribution(scores[column], weights[column])
+        for column in score_columns
+    )
+
+
+app.jinja_env.globals["ceiling_contribution"] = ceiling_contribution
+app.jinja_env.globals["rounded_contribution_total"] = rounded_contribution_total
 
 # ── Chinese Department constants ──────────────────────────────────────────────
 CN_EXCEL_PATH    = os.path.join(BASE_DIR, "chinese_grades.xlsx")

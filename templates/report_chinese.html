@@ -136,7 +136,7 @@
                 <td class="nyr-cell td-ctr cn-special-status">{{ status_val }}</td>
               {% else %}
                 <td class="td-ctr cat-weight">
-                  {{ "%.2f"|format(all_terms[t][col] | float * score_weights[col]) }}
+                  {{ ceiling_contribution(all_terms[t][col], score_weights[col]) }}
                 </td>
               {% endif %}
             {% else %}
@@ -155,7 +155,7 @@
               <td class="nyr-cell td-ctr cn-special-status">{{ status_val }}</td>
             {% else %}
               <td class="td-ctr score-final">
-                {{ "%.2f"|format(all_terms[t].TotalGrade | float) }}
+                {{ rounded_contribution_total(all_terms[t], score_cols, score_weights) }}
               </td>
             {% endif %}
           {% else %}
@@ -197,7 +197,7 @@
                       background: {{ '#16a34a' if total >= threshold else '#dc2626' }};"></div>
         </div>
         <p class="term-progress-label">
-          Score: <strong>{{ "%.2f"|format(total) }}%</strong>
+          Score: <strong>{{ rounded_contribution_total(all_terms[t], score_cols, score_weights) }}%</strong>
           &nbsp;&bull;&nbsp; Passing threshold: {{ threshold | int }}%
         </p>
       {% endif %}
