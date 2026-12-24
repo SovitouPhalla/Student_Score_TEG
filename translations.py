@@ -143,6 +143,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 
         # ── Signature area ────────────────────────────────────────────────────
         "English Department Head":       "English Department Head",
+        "Chinese Department Head":       "Chinese Department Head",
         "Class Advisor":                 "Class Advisor",
         "Principal":                     "Principal",
         "Parent / Guardian":             "Parent / Guardian",
@@ -281,6 +282,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 
         # ── Signature area ────────────────────────────────────────────────────
         "English Department Head":       "ប្រធានផ្នែកភាសាអង់គ្លេស",
+        "Chinese Department Head":       "ប្រធានផ្នែកភាសាចិន",
         "Class Advisor":                 "អ្នកប្រឹក្សា",
         "Principal":                     "នាយក",
         "Parent / Guardian":             "មាតា-បិតា / អ្នកអាណាព្យាបាល",

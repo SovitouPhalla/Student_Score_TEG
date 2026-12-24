@@ -9,6 +9,13 @@ import app
 
 
 class ClassSelectionTests(unittest.TestCase):
+    def test_chinese_grading_scale_matches_english(self):
+        for score in (49.99, 50, 59.99, 60, 69.99, 70, 84.99, 85, 100):
+            with self.subTest(score=score):
+                chinese_letter, _, _ = app.cn_letter_grade(score)
+                self.assertEqual(chinese_letter, app.en_letter_grade(score))
+        self.assertEqual(app.CN_PASS_THRESHOLD, app.PASS_THRESHOLD)
+
     def test_whitespace_in_roster_class_label_does_not_break_selection(self):
         students = pd.DataFrame([
             {
@@ -272,8 +279,59 @@ class ClassSelectionTests(unittest.TestCase):
 
         body = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn("0 / 4", body)
+        self.assertEqual(body.count("— Pending"), 4)
         self.assertNotIn("90.00", body)
+
+    def test_chinese_report_uses_english_single_term_layout(self):
+        students = pd.DataFrame([{
+            "No": "D001",
+            "Name in Chinese": "测试学生",
+            "Name": "English Student",
+            "Class": "Level 1 Monday",
+            "Password": "D001",
+        }])
+        grades = pd.DataFrame([{
+            "No": "D001",
+            "Term": 1,
+            "Behavior": 90,
+            "CP": 90,
+            "Homework": 90,
+            "Quiz": 90,
+            "MidTerm": 90,
+            "FinalTest": 90,
+            "TotalGrade": 90,
+            "Status": "Pass",
+        }])
+        approval = pd.DataFrame([{
+            "StudentID": "D001",
+            "Term": 1,
+            "Approved": True,
+            "RequestNote": "",
+            "AcademicYear": app.CURRENT_ACADEMIC_YEAR,
+        }])
+
+        with (
+            patch.object(app, "load_cn_sheets", return_value=(students, grades)),
+            patch.object(app, "load_cn_approval", return_value=approval),
+        ):
+            client = app.app.test_client()
+            with client.session_transaction() as session:
+                session["cn_student_no"] = "D001"
+
+            response = client.get("/cn/report")
+
+        body = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="term-selector"', body)
+        self.assertIn("Contribution", body)
+        self.assertIn("Term 1 Report", body)
+        self.assertIn("English Student (测试学生)", body)
+        self.assertIn("4.50", body)
+        self.assertIn("Lim Muykim", body)
+        self.assertIn("Chinese Department Head", body)
+        self.assertIn("Class Advisor", body)
+        self.assertNotIn("Master Overview", body)
+        self.assertNotIn("Grading Scale", body)
 
 
 if __name__ == "__main__":

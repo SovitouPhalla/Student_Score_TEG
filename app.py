@@ -346,7 +346,7 @@ CN_SCORE_WEIGHTS = {
     "MidTerm":   0.25,
     "FinalTest": 0.35,
 }
-CN_PASS_THRESHOLD = 60.0
+CN_PASS_THRESHOLD = PASS_THRESHOLD
 CN_VALID_TERMS    = (1, 2, 3, 4)
 CN_STUDENT_COLUMNS = [
     "StudentID",
@@ -1578,6 +1578,7 @@ def hod_student_preview(student_id):
             report_generated=report_generated_date(CN_EXCEL_PATH),
             student_photo_url=get_student_photo_url(student_id),
             class_teacher=get_class_teacher("cn", student_info.get("Class", "")),
+            hod_preview=True,
         )
 
     try:
@@ -2778,16 +2779,16 @@ def cn_letter_grade(score: float) -> tuple:
     """
     Return (letter, label, gp_range) for a Chinese department score.
     """
-    if score >= 90:
+    if score >= 85:
         return "A", "Excellent",  "3.60 – 4.00"
-    elif score >= 80:
-        return "B", "Very Good",  "3.00 – 3.59"
     elif score >= 70:
-        return "C", "Good",       "2.00 – 2.99"
+        return "B", "Very Good",  "3.00 – 3.59"
     elif score >= 60:
+        return "C", "Good",       "2.00 – 2.99"
+    elif score >= PASS_THRESHOLD:
         return "D", "Average",    "1.00 – 1.99"
     else:
-        return "E", "Failure",    "0.00 – 0.99"
+        return "F", "Failure",    "0.00 – 0.99"
 
 
 def cn_get_students_by_name(students_df: pd.DataFrame, name: str) -> list:

@@ -36,7 +36,11 @@
     <div class="report-meta">
       <div class="report-meta-item">
         <span class="meta-label">Student Name</span>
-        <span class="meta-value">{{ report.student.Name }}</span>
+        <span class="meta-value">
+          {{ report.student.Name }}{% if dept == 'cn' and report.student.get('Name in Chinese') %}
+            ({{ report.student['Name in Chinese'] }})
+          {% endif %}
+        </span>
       </div>
       <div class="report-meta-item">
         <span class="meta-label">{{ 'No. in List' if dept == 'cn' else 'Student ID' }}</span>
@@ -58,7 +62,12 @@
   <div class="term-card-header">
     <div>
       <h2 class="term-card-title">Term {{ term }} Report</h2>
-      <p class="term-card-sub">{{ report.student.Name }} &bull; {{ class_label }}</p>
+      <p class="term-card-sub">
+        {{ report.student.Name }}{% if dept == 'cn' and report.student.get('Name in Chinese') %}
+          ({{ report.student['Name in Chinese'] }})
+        {% endif %}
+        &bull; {{ class_label }}
+      </p>
     </div>
     {% if report.status in ('PASSED', 'PASS') %}
       <span class="term-status-badge badge-status-pass">✔ Passed</span>
@@ -120,13 +129,16 @@
   </p>
 
   <div class="report-signature-area">
-    {% if dept == 'en' %}
     <div class="signature-block">
       <div class="signature-line"></div>
+      {% if dept == 'cn' %}
+      <p class="class-teacher-name">Lim Muykim</p>
+      <p>Chinese Department Head</p>
+      {% else %}
       <p class="class-teacher-name">Rayje Lynn M. Felicano</p>
       <p>English Department Head</p>
+      {% endif %}
     </div>
-    {% endif %}
     <div class="signature-block">
       <div class="signature-line"></div>
       {% if class_teacher %}<p class="class-teacher-name">{{ class_teacher }}</p>{% endif %}

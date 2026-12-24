@@ -152,7 +152,7 @@ Passing threshold: **50%**
 | Quiz | 20% |
 | Final Test | 40% |
 
-Passing threshold: **60%**
+Passing threshold: **50%**
 
 ---
 
