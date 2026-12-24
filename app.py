@@ -100,6 +100,13 @@ def inject_translator():
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, "grades.xlsx")
 CLASS_TEACHERS_PATH = os.path.join(BASE_DIR, "class_teachers.json")
+CHINESE_TEACHER_SIGNATURES = {
+    "limmuykim": "signatures/LimMuykim.png",
+    "jianglisha": "signatures/JiangLisha.png",
+    "kongfeifan": "signatures/KongFeifan.png",
+    "yangna": "signatures/YangNa.png",
+    "yujunyi": "signatures/YuJunyi.png",
+}
 
 # ── Student photos (stored as static/photos/{StudentID}.<ext>) ────────────────
 PHOTOS_ENABLED     = False
@@ -129,6 +136,15 @@ def get_student_photo_url(student_id: str) -> str | None:
     if path is None:
         return None
     return url_for("static", filename=f"photos/{os.path.basename(path)}")
+
+
+def teacher_signature_filename(teacher_name: str) -> str | None:
+    """Return the transparent signature asset for a known Chinese teacher."""
+    normalized_name = re.sub(r"[^a-z0-9]+", "", str(teacher_name).casefold())
+    return CHINESE_TEACHER_SIGNATURES.get(normalized_name)
+
+
+app.jinja_env.globals["teacher_signature_filename"] = teacher_signature_filename
 
 
 def load_class_teachers() -> dict:

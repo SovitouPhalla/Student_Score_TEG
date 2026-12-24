@@ -744,7 +744,23 @@ body {
 .signature-line {
   border-top: 1px solid var(--navy);
   margin-bottom: .4rem;
-  margin-top: 4.575rem;
+}
+
+.signature-mark {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 4.575rem;
+}
+
+.signature-image {
+  display: block;
+  max-width: 85%;
+  max-height: 4.3rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin-bottom: -.15rem;
 }
 
 .class-teacher-name {
@@ -2453,7 +2469,7 @@ select:focus {
     gap: 3rem;
   }
 
-  .signature-line { margin-top: 4.575rem; }
+  .signature-line { margin-top: 0; }
   .signature-block { font-size: .82rem; }
 
   .report-accreditation {

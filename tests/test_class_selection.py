@@ -313,6 +313,7 @@ class ClassSelectionTests(unittest.TestCase):
         with (
             patch.object(app, "load_cn_sheets", return_value=(students, grades)),
             patch.object(app, "load_cn_approval", return_value=approval),
+            patch.object(app, "get_class_teacher", return_value="Yang Na"),
         ):
             client = app.app.test_client()
             with client.session_transaction() as session:
@@ -330,8 +331,21 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertIn("Lim Muykim", body)
         self.assertIn("Chinese Department Head", body)
         self.assertIn("Class Advisor", body)
+        self.assertIn('/static/signatures/LimMuykim.png', body)
+        self.assertIn('/static/signatures/YangNa.png', body)
         self.assertNotIn("Master Overview", body)
         self.assertNotIn("Grading Scale", body)
+
+    def test_chinese_teacher_signature_lookup_normalizes_names(self):
+        self.assertEqual(
+            app.teacher_signature_filename("  yang   na "),
+            "signatures/YangNa.png",
+        )
+        self.assertEqual(
+            app.teacher_signature_filename("KONG-FEIFAN"),
+            "signatures/KongFeifan.png",
+        )
+        self.assertIsNone(app.teacher_signature_filename("Unknown Teacher"))
 
 
 if __name__ == "__main__":

@@ -130,6 +130,16 @@
 
   <div class="report-signature-area">
     <div class="signature-block">
+      <div class="signature-mark">
+        {% if dept == 'cn' %}
+          {% set head_signature = teacher_signature_filename('Lim Muykim') %}
+          {% if head_signature %}
+            <img src="{{ url_for('static', filename=head_signature) }}"
+                 alt="Signature of Lim Muykim"
+                 class="signature-image" />
+          {% endif %}
+        {% endif %}
+      </div>
       <div class="signature-line"></div>
       {% if dept == 'cn' %}
       <p class="class-teacher-name">Lim Muykim</p>
@@ -140,6 +150,16 @@
       {% endif %}
     </div>
     <div class="signature-block">
+      <div class="signature-mark">
+        {% if dept == 'cn' %}
+          {% set advisor_signature = teacher_signature_filename(class_teacher) %}
+          {% if advisor_signature %}
+            <img src="{{ url_for('static', filename=advisor_signature) }}"
+                 alt="Signature of {{ class_teacher }}"
+                 class="signature-image" />
+          {% endif %}
+        {% endif %}
+      </div>
       <div class="signature-line"></div>
       {% if class_teacher %}<p class="class-teacher-name">{{ class_teacher }}</p>{% endif %}
       <p>Class Advisor</p>
