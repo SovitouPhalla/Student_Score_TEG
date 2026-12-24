@@ -123,6 +123,7 @@ Open `http://127.0.0.1:5000` in a browser.
 | Students | StudentID, Name in Chinese, Name in English, ClassLabel, ParentPassword |
 | Grades | No, Term, Behavior, CP, Homework, Quiz, FinalTest, TotalGrade, Status |
 | Teachers | Username, Password, Role |
+| ApprovalStatus | StudentID, Term, AcademicYear, Approved, RequestNote |
 
 ---
 
@@ -172,6 +173,6 @@ Passing threshold: **60%**
 
 ## Important Notes
 
-- **Do not open `grades.xlsx` in Excel while the app is running.** Excel places a lock file (`~$grades.xlsx`) that prevents Flask from saving changes.
+- **Do not open `grades.xlsx` or `chinese_grades.xlsx` in Excel while the app is running.** Excel places a lock file that prevents Flask from saving changes.
 - Excel files are git-ignored to protect live student data.
 - Scores entered by teachers are **not visible to parents** until approved by the HOD.

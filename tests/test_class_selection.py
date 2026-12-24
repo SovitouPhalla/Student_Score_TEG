@@ -1,5 +1,7 @@
 import unittest
+import tempfile
 from unittest.mock import patch
+from pathlib import Path
 
 import pandas as pd
 
@@ -163,11 +165,115 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Level 1 Monday", body)
         self.assertIn("English Student", body)
-        self.assertIn("Available", body)
-        self.assertNotIn("Approve Selected", body)
+        self.assertIn("Pending", body)
+        self.assertIn("Approve Selected", body)
         load_for_update.assert_called_once_with(
             "cn", prefer_english_names=True
         )
+
+    def test_chinese_hod_approval_only_updates_approval_sheet(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            workbook_path = Path(temp_dir) / "chinese_grades.xlsx"
+            students = pd.DataFrame([{
+                "StudentID": "D001",
+                "Name in Chinese": "测试学生",
+                "Name in English": "English Student",
+                "ClassLabel": "Level 1 Monday",
+                "ParentPassword": "D001",
+            }])
+            grades = pd.DataFrame([{
+                "StudentID": "D001",
+                "Term": 1,
+                "Conduct": 80,
+                "CP": 81,
+                "HW_ASS": 82,
+                "QUIZ": 83,
+                "MidTerm": 84,
+                "Final": 85,
+                "FinalReport": 83.1,
+                "Status": "Pass",
+            }])
+            teachers = pd.DataFrame([{
+                "Username": "HOD",
+                "Password": "1234",
+                "Role": "HOD",
+            }])
+            with pd.ExcelWriter(workbook_path, engine="openpyxl") as writer:
+                students.to_excel(writer, sheet_name="Students", index=False)
+                grades.to_excel(writer, sheet_name="Grades", index=False)
+                teachers.to_excel(writer, sheet_name="Teachers", index=False)
+
+            approval = pd.DataFrame([{
+                "StudentID": "D001",
+                "Term": 1,
+                "Approved": True,
+                "RequestNote": "",
+                "AcademicYear": app.CURRENT_ACADEMIC_YEAR,
+            }])
+            original_path = app.CN_EXCEL_PATH
+            try:
+                app.CN_EXCEL_PATH = str(workbook_path)
+                grades_before = pd.read_excel(
+                    workbook_path, sheet_name="Grades"
+                )
+                students_before = pd.read_excel(
+                    workbook_path, sheet_name="Students"
+                )
+                app.save_cn_approval(approval)
+                grades_after = pd.read_excel(
+                    workbook_path, sheet_name="Grades"
+                )
+                students_after = pd.read_excel(
+                    workbook_path, sheet_name="Students"
+                )
+                saved_approval = pd.read_excel(
+                    workbook_path, sheet_name="ApprovalStatus"
+                )
+            finally:
+                app.CN_EXCEL_PATH = original_path
+
+        pd.testing.assert_frame_equal(grades_after, grades_before)
+        pd.testing.assert_frame_equal(students_after, students_before)
+        self.assertTrue(bool(saved_approval.iloc[0]["Approved"]))
+
+    def test_chinese_parent_report_hides_unapproved_scores(self):
+        students = pd.DataFrame([{
+            "No": "D001",
+            "Name in Chinese": "测试学生",
+            "Name": "English Student",
+            "Class": "Level 1 Monday",
+            "Password": "D001",
+        }])
+        grades = pd.DataFrame([{
+            "No": "D001",
+            "Term": 1,
+            "Behavior": 90,
+            "CP": 90,
+            "Homework": 90,
+            "Quiz": 90,
+            "MidTerm": 90,
+            "FinalTest": 90,
+            "TotalGrade": 90,
+            "Status": "Pass",
+        }])
+        approval = pd.DataFrame(columns=[
+            "StudentID", "Term", "Approved", "RequestNote", "AcademicYear"
+        ])
+
+        with (
+            patch.object(app, "load_cn_sheets", return_value=(students, grades)),
+            patch.object(app, "load_cn_approval", return_value=approval),
+        ):
+            client = app.app.test_client()
+            with client.session_transaction() as session:
+                session["cn_student_no"] = "D001"
+
+            response = client.get("/cn/report")
+
+        body = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("0 / 4", body)
+        self.assertNotIn("90.00", body)
 
 
 if __name__ == "__main__":

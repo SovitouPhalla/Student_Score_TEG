@@ -35,6 +35,7 @@ import os
 import re
 from datetime import datetime
 import pandas as pd
+from openpyxl import load_workbook
 from flask import (
     Flask,
     render_template,
@@ -1275,17 +1276,7 @@ def hod_review():
         return guard
 
     dept = session.get("teacher_dept", "en")
-    approval_enabled = dept == "en"
-    approval_df = load_approval() if approval_enabled else None
-
-    if request.method == "POST" and not approval_enabled:
-        flash(
-            "Chinese Department scores are available to parents immediately "
-            "after teachers save them; approval is only required for the "
-            "English Department.",
-            "info",
-        )
-        return redirect(url_for("hod_review"))
+    approval_df = load_cn_approval() if dept == "cn" else load_approval()
 
     # ── Handle actions ──────────────────────────────────────────────────────────
     if request.method == "POST":
@@ -1313,7 +1304,12 @@ def hod_review():
                 flash("No students selected for batch approval.", "warning")
                 return redirect_back
             try:
-                students_df, grades_df = load_sheets()
+                if dept == "cn":
+                    students_df, grades_df, _ = _load_for_update(
+                        dept, prefer_english_names=True
+                    )
+                else:
+                    students_df, grades_df = load_sheets()
             except (FileNotFoundError, OSError) as exc:
                 flash(str(exc), "error")
                 return redirect_back
@@ -1328,16 +1324,20 @@ def hod_review():
                     approval_df, sid, term, True, "", academic_year
                 )
                 approved_count += 1
-                promoted = promote_student_after_final_term(
-                    students_df, grades_df, sid, term
-                )
-                if promoted:
-                    promoted_students.append((sid, *promoted))
+                if dept == "en":
+                    promoted = promote_student_after_final_term(
+                        students_df, grades_df, sid, term
+                    )
+                    if promoted:
+                        promoted_students.append((sid, *promoted))
             if not approved_count:
                 flash("No selected students remain in this class.", "warning")
                 return redirect_back
             try:
-                save_sheets(students_df, grades_df, approval_df)
+                if dept == "cn":
+                    save_cn_approval(approval_df)
+                else:
+                    save_sheets(students_df, grades_df, approval_df)
             except OSError as exc:
                 flash(str(exc), "error")
                 return redirect_back
@@ -1357,7 +1357,12 @@ def hod_review():
             return redirect_back
 
         try:
-            students_df, grades_df = load_sheets()
+            if dept == "cn":
+                students_df, grades_df, _ = _load_for_update(
+                    dept, prefer_english_names=True
+                )
+            else:
+                students_df, grades_df = load_sheets()
         except (FileNotFoundError, OSError) as exc:
             flash(str(exc), "error")
             return redirect_back
@@ -1387,12 +1392,15 @@ def hod_review():
             approval_df, student_id, term, new_approved, new_note, academic_year
         )
         promoted = None
-        if action == "approve":
+        if action == "approve" and dept == "en":
             promoted = promote_student_after_final_term(
                 students_df, grades_df, student_id, term
             )
         try:
-            save_sheets(students_df, grades_df, approval_df)
+            if dept == "cn":
+                save_cn_approval(approval_df)
+            else:
+                save_sheets(students_df, grades_df, approval_df)
         except OSError as exc:
             flash(str(exc), "error")
             return redirect_back
@@ -1404,7 +1412,7 @@ def hod_review():
 
     # ── Build data for template ────────────────────────────────────────────────
     try:
-        if approval_enabled:
+        if dept == "en":
             students_df, grades_df = load_sheets()
         else:
             students_df, grades_df, class_labels = _load_for_update(
@@ -1414,7 +1422,7 @@ def hod_review():
         flash(str(exc), "error")
         return redirect(url_for("teacher_login", dept=dept))
 
-    if approval_enabled:
+    if dept == "en":
         class_labels = get_class_labels(students_df)
     sel_class    = request.args.get("class_label", "").strip()
     try:
@@ -1429,7 +1437,7 @@ def hod_review():
         for s in get_students_by_class(students_df, sel_class):
             sid          = str(s.get("StudentID", "")).strip()
             academic_year = str(s.get("AcademicYear") or CURRENT_ACADEMIC_YEAR)
-            if approval_enabled:
+            if dept == "en":
                 grade_row = (
                     get_student_term(grades_df, sid, sel_term, academic_year)
                     if sid else None
@@ -1446,13 +1454,23 @@ def hod_review():
                 )
             else:
                 grade_row = cn_get_term(grades_df, sid, sel_term) if sid else None
-                approval_row = None
+                approval_row = (
+                    get_approval_row(
+                        approval_df, sid, sel_term, academic_year
+                    )
+                    if sid else None
+                )
                 if grade_row is not None:
                     grade_row = {
                         **grade_row,
                         "FinalReport": grade_row.get("TotalGrade", ""),
                     }
-                status = "available" if grade_row is not None else "pending"
+                status = (
+                    term_review_status(
+                        approval_df, sid, sel_term, academic_year
+                    )
+                    if sid else "pending"
+                )
             student_rows.append({
                 "student_id": sid,
                 "name":       s.get("Name", ""),
@@ -1475,9 +1493,9 @@ def hod_review():
         sel_term       = sel_term,
         student_rows   = student_rows,
         valid_terms    = valid_terms_for_class(sel_class, dept),
-        score_cols     = CN_SCORE_COLS if not approval_enabled else SCORE_COLS,
+        score_cols     = CN_SCORE_COLS if dept == "cn" else SCORE_COLS,
         score_weights  = (
-            CN_SCORE_WEIGHTS if not approval_enabled else SCORE_WEIGHTS
+            CN_SCORE_WEIGHTS if dept == "cn" else SCORE_WEIGHTS
         ),
         score_labels   = (
             {
@@ -1488,7 +1506,7 @@ def hod_review():
                 "MidTerm": "Mid-Term",
                 "FinalTest": "Final Test",
             }
-            if not approval_enabled
+            if dept == "cn"
             else {
                 "Conduct": "Conduct",
                 "CP": "Class Part.",
@@ -1498,7 +1516,6 @@ def hod_review():
                 "Final": "Final Exam",
             }
         ),
-        approval_enabled = approval_enabled,
         approved_count = approved_count,
         changes_count  = changes_count,
         pending_count  = pending_count,
@@ -1737,27 +1754,34 @@ def update():
     except (FileNotFoundError, OSError) as exc:
         return _render_update(error=str(exc), score_cols=sc, score_weights=sw, valid_terms=vt)
 
-    # Build changes_requested (English dept only; CN has no approval system)
+    # Build changes requested for the current department.
     changes_requested = []
-    if dept == "en":
-        approval_df = load_approval()
-        for cl in class_labels:
-            for s in get_students_by_class(students_df, cl):
-                sid = str(s.get("StudentID", "")).strip()
-                if not sid:
-                    continue
-                for t in valid_terms_for_class(cl, dept):
-                    academic_year = str(s.get("AcademicYear") or CURRENT_ACADEMIC_YEAR)
-                    if term_review_status(approval_df, sid, t, academic_year) == "changes_requested":
-                        row = get_approval_row(approval_df, sid, t, academic_year)
-                        changes_requested.append({
-                            "student_id":   sid,
-                            "student_name": s.get("Name", ""),
-                            "class_label":  cl,
-                            "term":         t,
-                            "academic_year": academic_year,
-                            "note":         row["RequestNote"] if row else "",
-                        })
+    approval_df = (
+        load_cn_approval() if dept == "cn" else load_approval()
+    )
+    for cl in class_labels:
+        for s in get_students_by_class(students_df, cl):
+            sid = str(s.get("StudentID", "")).strip()
+            if not sid:
+                continue
+            for t in valid_terms_for_class(cl, dept):
+                academic_year = str(
+                    s.get("AcademicYear") or CURRENT_ACADEMIC_YEAR
+                )
+                if term_review_status(
+                    approval_df, sid, t, academic_year
+                ) == "changes_requested":
+                    row = get_approval_row(
+                        approval_df, sid, t, academic_year
+                    )
+                    changes_requested.append({
+                        "student_id": sid,
+                        "student_name": s.get("Name", ""),
+                        "class_label": cl,
+                        "term": t,
+                        "academic_year": academic_year,
+                        "note": row["RequestNote"] if row else "",
+                    })
 
     sel_class = request.args.get("class_label", "").strip()
     vt = valid_terms_for_class(sel_class, dept) if sel_class else vt
@@ -2200,7 +2224,7 @@ def admin_class_reports():
         return redirect(url_for("admin_dashboard", dept=dept))
 
     reports = []
-    approval_df = load_approval() if dept == "en" else None
+    approval_df = load_cn_approval() if dept == "cn" else load_approval()
     for student in class_students:
         student_id = str(student.get("StudentID", "")).strip()
         if not student_id:
@@ -2222,7 +2246,9 @@ def admin_class_reports():
             })
         else:
             grade = cn_get_term(grades_df, student_id, term)
-            if grade is None:
+            if grade is None or not is_approved(
+                approval_df, student_id, term, CURRENT_ACADEMIC_YEAR
+            ):
                 continue
             status = str(grade.get("Status", "")).strip().upper()
             reports.append({
@@ -2572,6 +2598,9 @@ def init_cn_excel() -> None:
     with pd.ExcelWriter(CN_EXCEL_PATH, engine="openpyxl") as writer:
         students_df.to_excel(writer, sheet_name="Students", index=False)
         grades_df.to_excel(writer,   sheet_name="Grades",   index=False)
+        pd.DataFrame(columns=[
+            "StudentID", "Term", "Approved", "RequestNote", "AcademicYear"
+        ]).to_excel(writer, sheet_name="ApprovalStatus", index=False)
 
 
 def load_cn_sheets():
@@ -2661,6 +2690,79 @@ def load_cn_sheets():
         raise OSError(f"Cannot read chinese_grades.xlsx: {exc}")
 
 
+def load_cn_approval() -> pd.DataFrame:
+    """Load Chinese Department approval records without changing score data."""
+    if not os.path.exists(CN_EXCEL_PATH):
+        return pd.DataFrame(columns=[
+            "StudentID", "Term", "Approved", "RequestNote", "AcademicYear"
+        ])
+    try:
+        df = pd.read_excel(
+            CN_EXCEL_PATH,
+            sheet_name="ApprovalStatus",
+            engine="openpyxl",
+            dtype={"StudentID": str, "RequestNote": str},
+        )
+    except ValueError:
+        return pd.DataFrame(columns=[
+            "StudentID", "Term", "Approved", "RequestNote", "AcademicYear"
+        ])
+    except PermissionError as exc:
+        raise OSError(
+            "chinese_grades.xlsx appears to be open in another program. "
+            "Please close it and try again."
+        ) from exc
+
+    if "StudentID" not in df.columns:
+        return pd.DataFrame(columns=[
+            "StudentID", "Term", "Approved", "RequestNote", "AcademicYear"
+        ])
+    if "RequestNote" not in df.columns:
+        df["RequestNote"] = ""
+    df["RequestNote"] = df["RequestNote"].fillna("")
+    if "AcademicYear" not in df.columns:
+        df["AcademicYear"] = CURRENT_ACADEMIC_YEAR
+    df["AcademicYear"] = (
+        df["AcademicYear"].fillna("").astype(str).str.strip()
+        .replace("", CURRENT_ACADEMIC_YEAR)
+    )
+    return df
+
+
+def save_cn_approval(approval_df: pd.DataFrame) -> None:
+    """Update only ApprovalStatus in Chinese workbook, preserving all other sheets."""
+    if not os.path.exists(CN_EXCEL_PATH):
+        raise OSError("chinese_grades.xlsx was not found.")
+
+    temp_path = f"{CN_EXCEL_PATH}.approval.tmp.xlsx"
+    try:
+        workbook = load_workbook(CN_EXCEL_PATH)
+        if "ApprovalStatus" in workbook.sheetnames:
+            workbook.remove(workbook["ApprovalStatus"])
+        sheet = workbook.create_sheet("ApprovalStatus")
+        columns = [
+            "StudentID", "Term", "Approved", "RequestNote", "AcademicYear"
+        ]
+        sheet.append(columns)
+        for row in approval_df.reindex(columns=columns).itertuples(
+            index=False, name=None
+        ):
+            sheet.append([
+                "" if pd.isna(value) else value
+                for value in row
+            ])
+        workbook.save(temp_path)
+        workbook.close()
+        os.replace(temp_path, CN_EXCEL_PATH)
+    except PermissionError:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        raise OSError(
+            "Cannot save chinese_grades.xlsx — the file is open in another "
+            "program. Please close it and try again."
+        )
+
+
 def cn_calc_total(scores: dict) -> float:
     """
     Weighted total grade for the Chinese department.
@@ -2740,12 +2842,15 @@ def cn_get_all_terms(grades_df: pd.DataFrame, no: str) -> dict:
     return {t: cn_get_term(grades_df, no, t) for t in CN_VALID_TERMS}
 
 
-def save_cn_sheets(students_df: pd.DataFrame, grades_df: pd.DataFrame) -> None:
+def save_cn_sheets(students_df: pd.DataFrame, grades_df: pd.DataFrame,
+                   approval_df: pd.DataFrame | None = None) -> None:
     """
     Persist CN Students and Grades back to chinese_grades.xlsx.
-    Preserves the Teachers sheet if it exists.
+    Preserves the Teachers sheet and approval records.
     """
     teachers_df = load_cn_teachers()
+    if approval_df is None:
+        approval_df = load_cn_approval()
     students_to_save = pd.DataFrame({
         "StudentID": students_df["No"].fillna("").astype(str),
         "Name in Chinese": students_df["Name in Chinese"].fillna("").astype(str),
@@ -2781,6 +2886,9 @@ def save_cn_sheets(students_df: pd.DataFrame, grades_df: pd.DataFrame) -> None:
             grades_to_save.to_excel(writer, sheet_name="Grades", index=False)
             if not teachers_df.empty:
                 teachers_df.to_excel(writer, sheet_name="Teachers", index=False)
+            approval_df.to_excel(
+                writer, sheet_name="ApprovalStatus", index=False
+            )
     except PermissionError:
         raise OSError(
             "Cannot save chinese_grades.xlsx — the file is open in another program. "
@@ -2874,6 +2982,22 @@ def cn_report():
         return redirect(url_for("cn_login"))
 
     all_terms = cn_get_all_terms(grades_df, session["cn_student_no"])
+    approval_df = load_cn_approval()
+    academic_year = CURRENT_ACADEMIC_YEAR
+    all_terms = {
+        term: (
+            grade
+            if grade is not None
+            and is_approved(
+                approval_df,
+                session["cn_student_no"],
+                term,
+                academic_year,
+            )
+            else None
+        )
+        for term, grade in all_terms.items()
+    }
 
     # YTD average — skip WF/AU rows
     completed = [
@@ -2882,7 +3006,7 @@ def cn_report():
         and str(t.get("Status", "")).strip().upper() not in ("WF", "AU")
     ]
     if completed:
-        ytd_avg    = round(
+        ytd_avg = round(
             sum(float(t["TotalGrade"]) for t in completed) / len(completed), 2
         )
         ytd_passed = ytd_avg >= CN_PASS_THRESHOLD
