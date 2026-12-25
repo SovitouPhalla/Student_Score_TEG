@@ -19,6 +19,15 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertEqual(app.cn_letter_grade(85)[0], "A")
         self.assertEqual(app.cn_letter_grade(86)[0], "A")
 
+    def test_chinese_report_resolves_display_score_and_letter_grade(self):
+        grade = app.cn_enrich_grade({"TotalGrade": 84.99})
+        self.assertEqual(grade["DisplayScore"], 85)
+        self.assertEqual(grade["LetterGrade"], "A")
+
+        grade = app.cn_enrich_grade({"TotalGrade": 84})
+        self.assertEqual(grade["DisplayScore"], 84)
+        self.assertEqual(grade["LetterGrade"], "B")
+
     def test_chinese_grading_scale_matches_english(self):
         for score in (49.99, 50, 59.99, 60, 69.99, 70, 84.99, 85, 100):
             with self.subTest(score=score):

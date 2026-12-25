@@ -1602,6 +1602,10 @@ def hod_student_preview(student_id):
             return redirect(url_for("hod_review"))
 
         all_terms = cn_get_all_terms(grades_df, student_id)
+        all_terms = {
+            term: cn_enrich_grade(grade)
+            for term, grade in all_terms.items()
+        }
         completed = [
             row for row in all_terms.values()
             if row is not None
@@ -2852,6 +2856,19 @@ def cn_letter_grade(score: float) -> tuple:
 app.jinja_env.globals["cn_letter_grade"] = cn_letter_grade
 
 
+def cn_enrich_grade(grade):
+    """Add the exact rounded display score and letter grade used by Chinese reports."""
+    if grade is None:
+        return None
+    total = round_score_up(float(grade.get("TotalGrade", 0) or 0))
+    letter = cn_letter_grade(total)[0]
+    return {
+        **grade,
+        "DisplayScore": total,
+        "LetterGrade": letter,
+    }
+
+
 def cn_get_students_by_name(students_df: pd.DataFrame, name: str) -> list:
     """Find Chinese-department students by their English parent-facing name."""
     sanitized = name.strip().lower()
@@ -3044,6 +3061,10 @@ def cn_report():
         return redirect(url_for("cn_login"))
 
     all_terms = cn_get_all_terms(grades_df, session["cn_student_no"])
+    all_terms = {
+        term: cn_enrich_grade(grade)
+        for term, grade in all_terms.items()
+    }
     approval_df = load_cn_approval()
     academic_year = CURRENT_ACADEMIC_YEAR
     all_terms = {

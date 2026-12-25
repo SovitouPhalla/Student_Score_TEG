@@ -112,7 +112,7 @@
         {% set status_val = all_terms[t].get('Status', '') | string | upper | trim %}
         {% if status_val == 'WF' or status_val == 'AU' %}
           <span class="term-status-badge badge-status-incomplete">{{ status_val }}</span>
-        {% elif round_score_up(all_terms[t].TotalGrade | float) >= threshold %}
+        {% elif all_terms[t].DisplayScore >= threshold %}
           <span class="term-status-badge badge-status-pass">✔ {{ _('Passed') }}</span>
         {% else %}
           <span class="term-status-badge badge-status-fail">✘ {{ _('Failed') }}</span>
@@ -177,18 +177,8 @@
             {% elif status_val == 'AU' %}
               <td class="status-cell td-ctr">Audit (AU)</td>
             {% else %}
-              {% set total = round_score_up(all_terms[t].TotalGrade | float) %}
-              {% if total >= 85 %}
-                {% set grade = 'A' %}
-              {% elif total >= 70 %}
-                {% set grade = 'B' %}
-              {% elif total >= 60 %}
-                {% set grade = 'C' %}
-              {% elif total >= threshold %}
-                {% set grade = 'D' %}
-              {% else %}
-                {% set grade = 'F' %}
-              {% endif %}
+              {% set total = all_terms[t].DisplayScore %}
+              {% set grade = all_terms[t].LetterGrade %}
               <td class="status-cell {{ 'status-pass-cell' if total >= threshold else 'status-fail-cell' }} td-ctr">
                 {{ '✔' if total >= threshold else '✘' }}
                 {{ _('PASSED') if total >= threshold else _('FAILED') }}
@@ -205,7 +195,7 @@
     {% if all_terms[t] %}
       {% set status_val = all_terms[t].get('Status', '') | string | upper | trim %}
       {% if status_val not in ('WF', 'AU') %}
-        {% set total = all_terms[t].TotalGrade | float %}
+        {% set total = all_terms[t].DisplayScore %}
         <div class="term-progress-wrap">
           <div class="term-progress-bar"
                style="width: {{ [total, 100]|min }}%;
