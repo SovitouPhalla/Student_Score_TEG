@@ -58,6 +58,15 @@ app = Flask(__name__)
 # Generate a good value once with: python -c "import secrets; print(secrets.token_hex(32))"
 app.secret_key = os.environ.get("SECRET_KEY", "change-me-before-deploying")
 
+
+@app.after_request
+def prevent_report_caching(response):
+    if request.path.endswith("/report") or request.path.endswith("/report/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
 # Reject overly large uploads outright, before they touch disk (5 MB covers a photo).
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
