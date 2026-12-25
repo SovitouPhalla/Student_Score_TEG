@@ -2840,6 +2840,9 @@ def cn_letter_grade(score: float) -> tuple:
         return "F", "Failure",    "0.00 – 0.99"
 
 
+app.jinja_env.globals["cn_letter_grade"] = cn_letter_grade
+
+
 def cn_get_students_by_name(students_df: pd.DataFrame, name: str) -> list:
     """Find Chinese-department students by their English parent-facing name."""
     sanitized = name.strip().lower()

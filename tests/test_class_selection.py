@@ -15,6 +15,9 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertEqual(app.en_letter_grade(84.01), "A")
         self.assertEqual(app.en_letter_grade(85), "A")
         self.assertEqual(app.en_letter_grade(86), "A")
+        self.assertEqual(app.cn_letter_grade(84.99)[0], "A")
+        self.assertEqual(app.cn_letter_grade(85)[0], "A")
+        self.assertEqual(app.cn_letter_grade(86)[0], "A")
 
     def test_chinese_grading_scale_matches_english(self):
         for score in (49.99, 50, 59.99, 60, 69.99, 70, 84.99, 85, 100):

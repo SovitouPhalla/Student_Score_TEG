@@ -21,7 +21,7 @@
 } %}
 
 {% macro letter_grade(score) -%}
-  {{- en_letter_grade(score) -}}
+  {{- cn_letter_grade(score)[0] -}}
 {%- endmacro %}
 
 <div class="report-card">
