@@ -1613,7 +1613,7 @@ def hod_student_preview(student_id):
         ]
         ytd_avg = (
             round(
-                sum(float(row["TotalGrade"]) for row in completed)
+                sum(int(row["DisplayScore"]) for row in completed)
                 / len(completed),
                 2,
             )
@@ -2318,7 +2318,11 @@ def admin_class_reports():
                 "grade": grade,
                 "status": status,
                 "letter_grade": (
-                    cn_letter_grade(float(grade["TotalGrade"]))[0]
+                    cn_letter_grade(rounded_contribution_total(
+                        grade,
+                        CN_SCORE_COLS,
+                        CN_SCORE_WEIGHTS,
+                    ))[0]
                     if status not in ("WF", "AU") else status
                 ),
             })
@@ -2830,10 +2834,11 @@ def cn_calc_total(scores: dict) -> float:
     Weighted total grade for the Chinese department.
     Behavior 5% | CP 5% | Homework 15% | Quiz 15% | MidTerm 25% | Final 35%
     """
-    return round(
-        sum(float(scores[col]) * weight for col, weight in CN_SCORE_WEIGHTS.items()),
-        2,
-    )
+    return float(rounded_contribution_total(
+        scores,
+        CN_SCORE_COLS,
+        CN_SCORE_WEIGHTS,
+    ))
 
 
 def cn_letter_grade(score: float) -> tuple:
@@ -2860,7 +2865,11 @@ def cn_enrich_grade(grade):
     """Add the exact rounded display score and letter grade used by Chinese reports."""
     if grade is None:
         return None
-    total = round_score_up(float(grade.get("TotalGrade", 0) or 0))
+    total = rounded_contribution_total(
+        grade,
+        CN_SCORE_COLS,
+        CN_SCORE_WEIGHTS,
+    )
     letter = cn_letter_grade(total)[0]
     return {
         **grade,
@@ -3090,7 +3099,7 @@ def cn_report():
     ]
     if completed:
         ytd_avg = round(
-            sum(float(t["TotalGrade"]) for t in completed) / len(completed), 2
+            sum(int(t["DisplayScore"]) for t in completed) / len(completed), 2
         )
         ytd_passed = ytd_avg >= CN_PASS_THRESHOLD
     else:

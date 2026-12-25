@@ -212,7 +212,7 @@
                       background: {{ '#16a34a' if total >= threshold else '#dc2626' }};"></div>
         </div>
         <p class="term-progress-label">
-          Score: <strong>{{ rounded_contribution_total(all_terms[t], score_cols, score_weights) }}%</strong>
+          Score: <strong>{{ all_terms[t].DisplayScore }}%</strong>
           &nbsp;&bull;&nbsp; Passing threshold: {{ threshold | int }}%
         </p>
       {% endif %}

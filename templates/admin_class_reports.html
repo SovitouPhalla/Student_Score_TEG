@@ -116,7 +116,7 @@
   </table>
 
   {% set final_score = (
-    round_score_up(report.grade.TotalGrade | float)
+    rounded_contribution_total(report.grade, score_cols, score_weights)
     if dept == 'cn'
     else rounded_contribution_total(report.grade, score_cols, score_weights)
   ) %}

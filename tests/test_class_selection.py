@@ -20,12 +20,26 @@ class ClassSelectionTests(unittest.TestCase):
         self.assertEqual(app.cn_letter_grade(86)[0], "A")
 
     def test_chinese_report_resolves_display_score_and_letter_grade(self):
-        grade = app.cn_enrich_grade({"TotalGrade": 84.99})
+        grade = app.cn_enrich_grade({
+            "Behavior": 80,
+            "CP": 100,
+            "Homework": 93.33,
+            "Quiz": 93.33,
+            "MidTerm": 80,
+            "FinalTest": 80,
+        })
         self.assertEqual(grade["DisplayScore"], 85)
         self.assertEqual(grade["LetterGrade"], "A")
 
-        grade = app.cn_enrich_grade({"TotalGrade": 84})
-        self.assertEqual(grade["DisplayScore"], 84)
+        grade = app.cn_enrich_grade({
+            "Behavior": 80,
+            "CP": 80,
+            "Homework": 80,
+            "Quiz": 80,
+            "MidTerm": 80,
+            "FinalTest": 80,
+        })
+        self.assertEqual(grade["DisplayScore"], 80)
         self.assertEqual(grade["LetterGrade"], "B")
 
     def test_chinese_grading_scale_matches_english(self):
