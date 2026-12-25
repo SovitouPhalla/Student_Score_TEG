@@ -160,7 +160,7 @@
               <td class="nyr-cell td-ctr cn-special-status">{{ status_val }}</td>
             {% else %}
               <td class="td-ctr score-final">
-                {{ rounded_contribution_total(all_terms[t], score_cols, score_weights) }}
+                {{ all_terms[t].DisplayScore }}
               </td>
             {% endif %}
           {% else %}
@@ -178,7 +178,17 @@
               <td class="status-cell td-ctr">Audit (AU)</td>
             {% else %}
               {% set total = all_terms[t].DisplayScore %}
-              {% set grade = all_terms[t].LetterGrade %}
+              {% if total >= 85 %}
+                {% set grade = 'A' %}
+              {% elif total >= 70 %}
+                {% set grade = 'B' %}
+              {% elif total >= 60 %}
+                {% set grade = 'C' %}
+              {% elif total >= threshold %}
+                {% set grade = 'D' %}
+              {% else %}
+                {% set grade = 'F' %}
+              {% endif %}
               <td class="status-cell {{ 'status-pass-cell' if total >= threshold else 'status-fail-cell' }} td-ctr">
                 {{ '✔' if total >= threshold else '✘' }}
                 {{ _('PASSED') if total >= threshold else _('FAILED') }}
