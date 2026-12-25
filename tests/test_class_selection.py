@@ -39,6 +39,86 @@ class ClassSelectionTests(unittest.TestCase):
             }],
         )
 
+    def test_chinese_roster_selection_preserves_chinese_name(self):
+        students = pd.DataFrame([
+            {
+                "StudentID": "S-001",
+                "Name": "English Student",
+                "Name in Chinese": "测试学生",
+                "ClassLabel": "Level 1 Monday",
+            }
+        ])
+
+        self.assertEqual(
+            app.get_students_by_class(students, "Level 1 Monday"),
+            [{
+                "StudentID": "S-001",
+                "Name": "English Student",
+                "Name in Chinese": "测试学生",
+            }],
+        )
+
+    def test_chinese_admin_print_displays_both_student_names(self):
+        students = pd.DataFrame([
+            {
+                "StudentID": "S-001",
+                "Name": "English Student",
+                "Name in Chinese": "测试学生",
+                "ClassLabel": "Level 1 Monday",
+                "ParentPassword": "S-001",
+            }
+        ])
+        grades = pd.DataFrame([
+            {
+                "No": "S-001",
+                "Term": 1,
+                "Behavior": 90,
+                "CP": 90,
+                "Homework": 90,
+                "Quiz": 90,
+                "MidTerm": 90,
+                "FinalTest": 90,
+                "TotalGrade": 90,
+                "Status": "Pass",
+            }
+        ])
+        approval = pd.DataFrame([
+            {
+                "StudentID": "S-001",
+                "Term": 1,
+                "Approved": True,
+                "AcademicYear": app.CURRENT_ACADEMIC_YEAR,
+            }
+        ])
+
+        with (
+            patch.object(
+                app,
+                "_admin_load",
+                return_value=(students, grades, "No", None),
+            ),
+            patch.object(app, "load_cn_approval", return_value=approval),
+            patch.object(app, "get_class_teacher", return_value="Yang Na"),
+        ):
+            client = app.app.test_client()
+            with client.session_transaction() as session:
+                session["role"] = "admin"
+                session["admin_user"] = "test"
+
+            response = client.get(
+                "/admin/class-reports",
+                query_string={
+                    "dept": "cn",
+                    "class_label": "Level 1 Monday",
+                    "term": "1",
+                },
+            )
+
+        body = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("English Student", body)
+        self.assertIn("(测试学生)", body)
+
     def test_update_route_preserves_class_and_loads_rows(self):
         students = pd.DataFrame([
             {

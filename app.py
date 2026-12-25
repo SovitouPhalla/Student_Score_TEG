@@ -753,7 +753,7 @@ def get_class_labels(students_df: pd.DataFrame) -> list:
 
 def get_students_by_class(students_df: pd.DataFrame, class_label: str) -> list:
     """
-    Return a list of {StudentID, Name} dicts for a given ClassLabel.
+    Return student dicts for a given ClassLabel.
     ClassLabel comparison is always string-based (safe with parens like 'L6T2(2)').
     """
     mask = (
@@ -761,6 +761,8 @@ def get_students_by_class(students_df: pd.DataFrame, class_label: str) -> list:
         == str(class_label).strip()
     )
     columns = ["StudentID", "Name"]
+    if "Name in Chinese" in students_df.columns:
+        columns.append("Name in Chinese")
     if "AcademicYear" in students_df.columns:
         columns.append("AcademicYear")
     subset = students_df[mask][columns].copy()
