@@ -130,7 +130,7 @@
         <p class="term-card-sub">{{ student.Name }} &bull; {{ student.ClassLabel }}</p>
       </div>
       {% if all_terms[t] %}
-        {% set fr_h = all_terms[t].FinalReport | float %}
+        {% set fr_h = rounded_contribution_total(all_terms[t], score_cols, score_weights) %}
         {% if fr_h >= threshold %}
           <span class="term-status-badge badge-status-pass">✔ {{ _('Passed') }}</span>
         {% else %}
@@ -186,7 +186,7 @@
           <td><strong>{{ _('Grade') }}</strong></td>
           <td></td>
           {% if all_terms[t] %}
-            {% set fr_s = all_terms[t].FinalReport | float %}
+            {% set fr_s = rounded_contribution_total(all_terms[t], score_cols, score_weights) %}
             {% set lg_s = en_letter_grade(fr_s) %}
             {% if fr_s >= threshold %}
               <td class="status-cell status-pass-cell td-ctr">✔ {{ _('PASSED') }} (<span class="grade-letter">{{ lg_s }}</span>)</td>
@@ -202,7 +202,7 @@
 
     <!-- Progress bar (only when data exists) ────────────────────── -->
     {% if all_terms[t] %}
-      {% set fr = all_terms[t].FinalReport | float %}
+      {% set fr = rounded_contribution_total(all_terms[t], score_cols, score_weights) %}
       <div class="term-progress-wrap">
         <div class="term-progress-bar"
              style="width: {{ [fr, 100]|min }}%;

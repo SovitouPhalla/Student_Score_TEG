@@ -322,11 +322,17 @@ CURRENT_ACADEMIC_YEAR = "2025-2026"
 PASS_THRESHOLD = 50.0
 
 
+def round_score_up(score: float) -> int:
+    """Round a score upward to the whole number shown on report cards."""
+    return int(Decimal(str(score)).to_integral_value(rounding=ROUND_CEILING))
+
+
 def en_letter_grade(score: float) -> str:
     """
     Return the letter grade for an English-department Final Report score.
     A: 85-100 | B: 70-84 | C: 60-69 | D: PASS_THRESHOLD-59 | F: below PASS_THRESHOLD
     """
+    score = round_score_up(score)
     if score >= 85:
         return "A"
     if score >= 70:
@@ -339,6 +345,7 @@ def en_letter_grade(score: float) -> str:
 
 
 app.jinja_env.globals["en_letter_grade"] = en_letter_grade
+app.jinja_env.globals["round_score_up"] = round_score_up
 
 
 def ceiling_contribution(score, weight) -> int:
@@ -2275,7 +2282,11 @@ def admin_class_reports():
                 approval_df, student_id, term, academic_year
             ):
                 continue
-            final_score = float(grade["FinalReport"])
+            final_score = float(rounded_contribution_total(
+                grade,
+                SCORE_COLS,
+                SCORE_WEIGHTS,
+            ))
             reports.append({
                 "student": student,
                 "grade": grade,
@@ -2816,6 +2827,7 @@ def cn_letter_grade(score: float) -> tuple:
     """
     Return (letter, label, gp_range) for a Chinese department score.
     """
+    score = round_score_up(score)
     if score >= 85:
         return "A", "Excellent",  "3.60 – 4.00"
     elif score >= 70:

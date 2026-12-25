@@ -115,7 +115,11 @@
     </tfoot>
   </table>
 
-  {% set final_score = (report.grade.TotalGrade if dept == 'cn' else report.grade.FinalReport) | float %}
+  {% set final_score = (
+    round_score_up(report.grade.TotalGrade | float)
+    if dept == 'cn'
+    else rounded_contribution_total(report.grade, score_cols, score_weights)
+  ) %}
   <div class="term-progress-wrap">
     <div class="term-progress-bar"
          style="width: {{ [final_score, 100] | min }}%;

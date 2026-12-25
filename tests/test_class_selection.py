@@ -9,6 +9,13 @@ import app
 
 
 class ClassSelectionTests(unittest.TestCase):
+    def test_letter_grade_cutoffs_are_consistent(self):
+        self.assertEqual(app.en_letter_grade(84), "B")
+        self.assertEqual(app.en_letter_grade(84.99), "A")
+        self.assertEqual(app.en_letter_grade(84.01), "A")
+        self.assertEqual(app.en_letter_grade(85), "A")
+        self.assertEqual(app.en_letter_grade(86), "A")
+
     def test_chinese_grading_scale_matches_english(self):
         for score in (49.99, 50, 59.99, 60, 69.99, 70, 84.99, 85, 100):
             with self.subTest(score=score):
