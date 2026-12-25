@@ -21,7 +21,12 @@
 } %}
 
 {% macro letter_grade(score) -%}
-  {{- cn_letter_grade(score)[0] -}}
+  {%- if score >= 85 -%}A
+  {%- elif score >= 70 -%}B
+  {%- elif score >= 60 -%}C
+  {%- elif score >= threshold -%}D
+  {%- else -%}F
+  {%- endif -%}
 {%- endmacro %}
 
 <div class="report-card">
